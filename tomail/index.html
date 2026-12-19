@@ -818,15 +818,24 @@
       // GAS API URLが設定されている場合はサーバー側の最新状態を取得
       if (gasApiUrl) {
         setButtonLoading(true);
-        fetch(gasApiUrl)
-          .then(res => res.json())
+        // キャッシュを回避するためURLの末尾にタイムスタンプを付与
+        const fetchUrl = gasApiUrl + (gasApiUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
+        fetch(fetchUrl, { cache: 'no-store' })
+          .then(res => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
           .then((status) => {
             setButtonLoading(false);
-            if (status.emails && status.emails.length > 0) {
+            if (Array.isArray(status.emails)) {
               recipientEmails = status.emails;
               try {
                 localStorage.setItem('warehouse_recipient_emails', JSON.stringify(recipientEmails));
               } catch (e) {}
+              // モーダルが開いている場合はタグ一覧も即座に更新
+              if (!document.getElementById('email-modal').classList.contains('hidden')) {
+                renderEmailTags();
+              }
             }
             if (status.alreadySentToday) {
               setCompletedState(status.lastSentTime);
