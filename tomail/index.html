@@ -984,6 +984,23 @@
       if (urlInput) urlInput.value = gasApiUrl;
       renderEmailTags();
       document.getElementById('email-modal').classList.remove('hidden');
+
+      // モーダルを開いた際にもGASから最新の宛先一覧を同期
+      if (gasApiUrl) {
+        const fetchUrl = gasApiUrl + (gasApiUrl.includes('?') ? '&' : '?') + 't=' + Date.now();
+        fetch(fetchUrl, { cache: 'no-store' })
+          .then(res => res.json())
+          .then((status) => {
+            if (Array.isArray(status.emails)) {
+              recipientEmails = status.emails;
+              try {
+                localStorage.setItem('warehouse_recipient_emails', JSON.stringify(recipientEmails));
+              } catch (e) {}
+              renderEmailTags();
+            }
+          })
+          .catch(() => {});
+      }
     }
 
     function saveGasUrl() {
