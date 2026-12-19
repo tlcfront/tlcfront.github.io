@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1e293b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>立体倉庫 入庫完了通知</title>
+  <style>
+    /* ==========================================
+       ベース・リセットスタイル
+       ========================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background-color: #cbd5e1;
+      color: #1e293b;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      line-height: 1.5;
+    }
+
+    /* スタンドアロン（アプリモード）起動時は背景と画面いっぱいにフィット */
+    @media all and (display-mode: standalone) {
+      body {
+        background-color: #ffffff;
+        padding: 0;
+      }
+      .container {
+        max-width: 100% !important;
+        min-height: 100vh;
+        border-radius: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        display: flex;
+        flex-direction: column;
+      }
+      .content {
+        flex: 1;
+        justify-content: center;
+      }
+    }
+
+    /* ==========================================
+       レイアウトコンテナ（デスクトップアプリ風ウィンドウ）
+       ========================================== */
+    .container {
+      width: 100%;
+      max-width: 460px;
+      background-color: #ffffff;
+      border-radius: 0.875rem;
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    /* ==========================================
+       ヘッダーセクション
+       ========================================== */
+    .header {
+      background-color: #1e293b;
+      color: #ffffff;
+      padding: 1.125rem 1.375rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      -webkit-app-region: drag;
+    }
+
+    .header-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .icon-btn {
+      -webkit-app-region: no-drag;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 0.625rem;
+      padding: 0.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .header-icon {
+      width: 1.625rem;
+      height: 1.625rem;
+      color: #60a5fa;
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      letter-spacing: 0.025em;
+      line-height: 1.3;
+    }
+
+    .header-subtitle {
+      font-size: 0.6875rem;
+      color: #94a3b8;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      -webkit-app-region: no-drag;
+    }
+
+    .date-badge {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      background-color: #334155;
+      color: #e2e8f0;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      white-space: nowrap;
+    }
+
+    /* ==========================================
+       メインコンテンツ（シンプルボタン配置）
+       ========================================== */
+    .content {
+      padding: 2.5rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    /* ==========================================
+       ステータス通知バナー
+       ========================================== */
+    .status-banner {
+      width: 100%;
+      border-radius: 0.625rem;
+      padding: 0.875rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.4;
+      transition: all 0.3s ease;
+    }
+
+    .status-success {
+      background-color: #f0fdf4;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .status-info {
+      background-color: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+
+    .status-error {
+      background-color: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    /* ==========================================
+       メイン送信ボタン
+       ========================================== */
+    .btn-submit {
+      width: 100%;
+      padding: 1.625rem 1.5rem;
+      border-radius: 0.875rem;
+      font-weight: 700;
+      font-size: 1.4375rem;
+      color: #ffffff;
+      background-color: #2563eb;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3), 0 4px 6px -4px rgba(37, 99, 235, 0.2);
+      transition: background-color 0.2s, box-shadow 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.625rem;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background-color: #1d4ed8;
+      box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-submit:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-submit:disabled {
+      background-color: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* 送信済み状態（連絡済み）のボタンスタイル */
+    .btn-submit.btn-completed {
+      background-color: #475569;
+      color: #f8fafc;
+      cursor: pointer;
+      box-shadow: none;
+    }
+
+    .btn-submit.btn-completed:hover {
+      background-color: #334155;
+    }
+
+    .btn-icon {
+      width: 1.75rem;
+      height: 1.75rem;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================
+       モーダル共通スタイル
+       ========================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background-color: #ffffff;
+      border-radius: 1rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+
+    .modal-header {
+      background-color: #f8fafc;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .modal-close-btn {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      line-height: 1;
+      color: #64748b;
+      cursor: pointer;
+      padding: 0.25rem;
+    }
+
+    .modal-close-btn:hover {
+      color: #0f172a;
+    }
+
+    .modal-body {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .help-text {
+      font-size: 0.8125rem;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .email-input-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .input-field {
+      flex: 1;
+      border-radius: 0.5rem;
+      border: 1px solid #cbd5e1;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      font-family: inherit;
+      color: #1e293b;
+      user-select: text;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-add {
+      background-color: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s;
+    }
+
+    .btn-add:hover {
+      background-color: #1d4ed8;
+    }
+
+    .email-tags-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.75rem;
+      background-color: #f8fafc;
+      border-radius: 0.5rem;
+      border: 1px solid #e2e8f0;
+      min-height: 80px;
+      max-height: 200px;
+      overflow-y: auto;
+      align-content: flex-start;
+    }
+
+    .empty-msg {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    .email-tag {
+      display: inline-flex;
+      align-items: center;
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 9999px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .tag-remove-btn {
+      margin-left: 0.375rem;
+      background: none;
+      border: none;
+      color: #60a5fa;
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 0.125rem;
+    }
+
+    .tag-remove-btn:hover {
+      color: #1d4ed8;
+    }
+
+    .modal-footer {
+      padding: 0.875rem 1.25rem;
+      background-color: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-reset {
+      background-color: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      font-weight: 600;
+      padding: 0.5rem 0.875rem;
+      border-radius: 0.5rem;
+      font-size: 0.8125rem;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .btn-reset:hover:not(:disabled) {
+      background-color: #fee2e2;
+    }
+
+    .btn-reset:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-done {
+      background-color: #334155;
+      color: #ffffff;
+      font-weight: 600;
+      padding: 0.5rem 1.25rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-done:hover {
+      background-color: #1e293b;
+    }
+
+    /* ==========================================
+       ユーティリティ＆アニメーション
+       ========================================== */
+    .hidden {
+      display: none !important;
+    }
+
+    .loader {
+      width: 1.5rem;
+      height: 1.5rem;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spinner 0.8s linear infinite;
+    }
+
+    @keyframes spinner {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- メインコンテナ -->
+  <div class="container">
+    
+    <!-- ヘッダーセクション -->
+    <div class="header">
+      <div class="header-title-group">
+        <!-- 倉庫アイコンボタン（ダブルクリック/ダブルタップで宛先設定モーダルを開く） -->
+        <button type="button" id="warehouse-icon-btn" class="icon-btn" title="ダブルクリック（ダブルタップ）で送信先メールアドレスの設定">
+          <svg class="header-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+          </svg>
+        </button>
+        <div>
+          <h1 class="header-title">立体倉庫入庫終了通知</h1>
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="current-date" class="date-badge"></span>
+      </div>
+    </div>
+
+    <!-- メイン操作セクション（入庫終了ボタンのみ） -->
+    <div class="content">
+      <!-- ステータス通知バナー -->
+      <div id="status-banner" class="status-banner hidden"></div>
+
+      <!-- メインアクションボタン：「入庫終了」 -->
+      <button id="submit-btn" type="button" onclick="handleInboundButtonClick()" class="btn-submit">
+        <svg id="btn-icon" class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+        </svg>
+        <div id="btn-spinner" class="loader hidden"></div>
+        <span id="btn-text">入庫終了</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 送信先メールアドレス設定モーダル（ヘッダーアイコンクリックで表示） -->
+  <div id="email-modal" class="modal-overlay hidden" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">送信先メールアドレス設定</h2>
+        <button type="button" onclick="closeEmailModal()" class="modal-close-btn" title="閉じる">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="help-text">入庫終了時に一斉送信する関係者のメールアドレスを登録します。（カンマ区切りで複数追加可）</p>
+        
+        <div class="email-input-row">
+          <input type="email" id="new-email-input" placeholder="example@company.co.jp" class="input-field">
+          <button type="button" onclick="addEmail()" class="btn-add">追加</button>
+        </div>
+
+        <div id="modal-status" class="help-text" style="color: #dc2626;"></div>
+
+        <div id="email-list-container" class="email-tags-box">
+          <!-- JavaScriptで動的に生成 -->
+        </div>
+
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 0.5rem 0;">
+        <p class="help-text" style="font-weight: 600; color: #1e293b;">GAS ウェブアプリURL設定</p>
+        <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="input-field" style="font-size: 0.75rem;">
+        <button type="button" onclick="saveGasUrl()" class="btn-add" style="background-color: #475569; align-self: flex-end;">URLを保存して再読込</button>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="reset-status-btn" onclick="resetTodayStatus()" class="btn-reset">本日の送信済みをリセット</button>
+        <button type="button" onclick="closeEmailModal()" class="btn-done">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 
+  ========================================================================
+  【Google Apps Script (GAS) 導入用 APIサーバーコード（GitHub Pages連携版）】
+  ※GASプロジェクトの「コード.gs」に以下のコメントアウトされたコードを貼り付けてください。
+  ※「デプロイ」＞「新しいデプロイ」＞「ウェブアプリ」
+    ・次のユーザーとして実行：自分
+    ・アクセスできるユーザー：全員
+  ※発行されたURLを、このHTML内の GAS_API_URL（または設定画面）に貼り付けてください。
+  ========================================================================
+  
+  // --- ここから コード.gs ---
+  // 状態取得API (GET)
+  function doGet(e) {
+    const props = PropertiesService.getScriptProperties();
+    const todayStr = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd');
+    const lastSentDate = props.getProperty('LAST_SENT_DATE') || '';
+    const lastSentTime = props.getProperty('LAST_SENT_TIME') || '';
+    const savedEmailsJson = props.getProperty('RECIPIENT_EMAILS');
+    
+    let emails = [];
+    if (savedEmailsJson) {
+      try { emails = JSON.parse(savedEmailsJson); } catch (err) {}
+    }
+
+    const result = {
+      alreadySentToday: (lastSentDate === todayStr),
+      lastSentTime: lastSentTime,
+      emails: emails
+    };
+
+    return ContentService.createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 操作・メール送信API (POST)
+  function doPost(e) {
+    let payload = {};
+    try {
+      payload = JSON.parse(e.postData.contents);
+    } catch (err) {
+      return createJsonResponse({ success: false, message: 'リクエスト形式が不正です。' });
+    }
+
+    const action = payload.action;
+
+    if (action === 'saveEmails') {
+      const props = PropertiesService.getScriptProperties();
+      props.setProperty('RECIPIENT_EMAILS', JSON.stringify(payload.emails || []));
+      return createJsonResponse({ success: true });
+    }
+
+    if (action === 'resetDailyStatus') {
+      const props = PropertiesService.getScriptProperties();
+      props.deleteProperty('LAST_SENT_DATE');
+      props.deleteProperty('LAST_SENT_TIME');
+      return createJsonResponse({ success: true });
+    }
+
+    if (action === 'sendInbound') {
+      return createJsonResponse(processInboundCompletion(payload.emails));
+    }
+
+    return createJsonResponse({ success: false, message: '不明なアクションです。' });
+  }
+
+  function createJsonResponse(obj) {
+    return ContentService.createTextOutput(JSON.stringify(obj))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 入庫終了メール送信処理（当日1回のみ実行・排他ロック付き）
+  function processInboundCompletion(clientEmails) {
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) {
+      return {
+        success: false,
+        alreadySent: false,
+        message: '他の端末が処理中です。数秒後にもう一度お試しください。'
+      };
+    }
+
+    try {
+      const props = PropertiesService.getScriptProperties();
+      const now = new Date();
+      const todayStr = Utilities.formatDate(now, 'Asia/Tokyo', 'yyyy-MM-dd');
+      const lastSentDate = props.getProperty('LAST_SENT_DATE') || '';
+
+      if (lastSentDate === todayStr) {
+        const lastSentTime = props.getProperty('LAST_SENT_TIME') || '';
+        return {
+          success: false,
+          alreadySent: true,
+          lastSentTime: lastSentTime,
+          message: `入庫終了連絡済みです（本日 ${lastSentTime} に送信完了しています）。`
+        };
+      }
+
+      let recipients = clientEmails || [];
+      const savedEmailsJson = props.getProperty('RECIPIENT_EMAILS');
+      if (savedEmailsJson) {
+        const parsed = JSON.parse(savedEmailsJson);
+        if (parsed && parsed.length > 0) {
+          recipients = parsed;
+        }
+      }
+
+      if (!recipients || recipients.length === 0) {
+        return {
+          success: false,
+          alreadySent: false,
+          message: '送信先のメールアドレスが登録されていません。左上の倉庫アイコンをダブルクリックして登録してください。'
+        };
+      }
+
+      const formattedDateTime = Utilities.formatDate(now, 'Asia/Tokyo', 'yyyy年MM月dd日 HH:mm');
+      const formattedTimeOnly = Utilities.formatDate(now, 'Asia/Tokyo', 'HH:mm');
+      
+      const subject = `【入庫完了通知】立体倉庫 入庫作業終了のお知らせ (${formattedDateTime})`;
+      const body = [
+        '関係者各位',
+        '',
+        'お疲れ様です。',
+        '本日分の立体倉庫への入庫作業が終了いたしましたのでご報告いたします。',
+        '',
+        `■ 完了日時： ${formattedDateTime}`,
+        '',
+        'ご確認のほど、よろしくお願いいたします。',
+        '※本メールは立体倉庫管理システムより自動送信されています。'
+      ].join('\n');
+
+      GmailApp.sendEmail(recipients.join(','), subject, body);
+
+      props.setProperty('LAST_SENT_DATE', todayStr);
+      props.setProperty('LAST_SENT_TIME', formattedTimeOnly);
+
+      return {
+        success: true,
+        alreadySent: true,
+        lastSentTime: formattedTimeOnly,
+        message: `${recipients.length}件の宛先へ「入庫終了」メールを送信しました。（${formattedTimeOnly}）`
+      };
+    } catch (error) {
+      return {
+        success: false,
+        alreadySent: false,
+        message: `送信エラーが発生しました: ${error.message}`
+      };
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  // --- ここまで コード.gs ---
+  -->
+
+  <script>
+    // ==========================================
+    // 【重要】ここにGASでデプロイしたウェブアプリURLを貼り付けてください
+    // （設定画面の「GAS ウェブアプリURL設定」からも変更・保存できます）
+    // ==========================================
+    const DEFAULT_GAS_API_URL = '';
+
+    // アプリケーション状態管理
+    let gasApiUrl = '';
+    let recipientEmails = [];
+    let isAlreadySentToday = false;
+    let lastSentTime = '';
+
+    // 初期化処理（画面読み込み完了時）
+    document.addEventListener('DOMContentLoaded', () => {
+      updateCurrentDate();
+      setupAppIcons();
+      setupIconDoubleAction();
+      loadInitialState();
+
+      // Enterキーでメールアドレス追加
+      const emailInput = document.getElementById('new-email-input');
+      if (emailInput) {
+        emailInput.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addEmail();
+          }
+        });
+      }
+    });
+
+    // ヘッダーアイコンのダブルクリック（PC）・ダブルタップ（スマホ）判定設定
+    function setupIconDoubleAction() {
+      const iconBtn = document.getElementById('warehouse-icon-btn');
+      if (!iconBtn) return;
+
+      let lastTapTime = 0;
+
+      // PCマウス用：ダブルクリック
+      iconBtn.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        openEmailModal();
+      });
+
+      // スマホ・タブレット用：ダブルタップ（400ms以内の連続タップで発火・ズーム防止）
+      iconBtn.addEventListener('touchend', (e) => {
+        const currentTime = Date.now();
+        const tapInterval = currentTime - lastTapTime;
+        if (tapInterval < 400 && tapInterval > 0) {
+          e.preventDefault();
+          lastTapTime = 0;
+          openEmailModal();
+        } else {
+          lastTapTime = currentTime;
+        }
+      });
+    }
+
+    // ヘッダーに本日の日付を表示（例: 12/16 (水)）
+    function updateCurrentDate() {
+      const now = new Date();
+      const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+      const dateStr = `${now.getMonth() + 1}/${now.getDate()} (${weekdays[now.getDay()]})`;
+      const dateEl = document.getElementById('current-date');
+      if (dateEl) {
+        dateEl.textContent = dateStr;
+      }
+    }
+
+    // iPhone（Safari）ホーム画面追加・PCアプリ化用のアイコンを動的生成
+    function setupAppIcons() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // 背景（ダークスレート）
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // 倉庫シルエット（ブルー）
+        ctx.fillStyle = '#3b82f6';
+        ctx.beginPath();
+        ctx.moveTo(256, 96);
+        ctx.lineTo(432, 208);
+        ctx.lineTo(432, 416);
+        ctx.lineTo(80, 416);
+        ctx.lineTo(80, 208);
+        ctx.closePath();
+        ctx.fill();
+
+        // 倉庫シャッター・棚デザイン
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(144, 240, 224, 176);
+
+        ctx.fillStyle = '#60a5fa';
+        ctx.fillRect(164, 260, 184, 28);
+        ctx.fillRect(164, 304, 184, 28);
+        ctx.fillRect(164, 348, 184, 28);
+
+        const iconUrl = canvas.toDataURL('image/png');
+
+        // Apple Touch Icon (iPhoneホーム画面用)
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconUrl;
+        document.head.appendChild(appleIcon);
+
+        // Favicon
+        const favicon = document.createElement('link');
+        favicon.rel = 'icon';
+        favicon.type = 'image/png';
+        favicon.href = iconUrl;
+        document.head.appendChild(favicon);
+      } catch (e) {}
+    }
+
+    // 初期状態（保存済みメールアドレス＆本日の送信状況）を読み込み
+    function loadInitialState() {
+      // GAS URLと宛先の読み込み
+      try {
+        gasApiUrl = localStorage.getItem('warehouse_gas_api_url') || DEFAULT_GAS_API_URL;
+        const localEmails = localStorage.getItem('warehouse_recipient_emails');
+        if (localEmails) {
+          recipientEmails = JSON.parse(localEmails);
+        }
+      } catch (e) {}
+
+      // GAS API URLが設定されている場合はサーバー側の最新状態を取得
+      if (gasApiUrl) {
+        setButtonLoading(true);
+        fetch(gasApiUrl)
+          .then(res => res.json())
+          .then((status) => {
+            setButtonLoading(false);
+            if (status.emails && status.emails.length > 0) {
+              recipientEmails = status.emails;
+              try {
+                localStorage.setItem('warehouse_recipient_emails', JSON.stringify(recipientEmails));
+              } catch (e) {}
+            }
+            if (status.alreadySentToday) {
+              setCompletedState(status.lastSentTime);
+            } else {
+              clearCompletedState();
+            }
+          })
+          .catch((err) => {
+            setButtonLoading(false);
+            showBanner('状態の読み込みに失敗しました。URL設定を確認してください。', 'error');
+          });
+      } else {
+        // URL未設定・プレビュー環境用：ローカルストレージで当日送信済みを再現
+        const todayKey = new Date().toISOString().split('T')[0];
+        const savedDate = localStorage.getItem('warehouse_last_sent_date');
+        const savedTime = localStorage.getItem('warehouse_last_sent_time');
+        if (savedDate === todayKey) {
+          setCompletedState(savedTime || '17:00');
+        }
+      }
+    }
+
+    // ==========================================
+    // 「入庫終了」ボタン押下時のメイン処理
+    // ==========================================
+    function handleInboundButtonClick() {
+      if (isAlreadySentToday) {
+        const timeText = lastSentTime ? `（本日 ${lastSentTime} 送信済み）` : '';
+        showBanner(`入庫終了連絡済みです${timeText}。メールは送信されませんでした。`, 'info');
+        return;
+      }
+
+      if (recipientEmails.length === 0) {
+        showBanner('送信先のメールアドレスが登録されていません。左上の倉庫アイコンをダブルクリックして登録してください。', 'error');
+        return;
+      }
+
+      setButtonLoading(true);
+      hideBanner();
+
+      // GAS APIへPOST送信（CORSエラー回避のため Content-Type: text/plain を使用）
+      if (gasApiUrl) {
+        fetch(gasApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'sendInbound',
+            emails: recipientEmails
+          })
+        })
+          .then(res => res.json())
+          .then((result) => {
+            setButtonLoading(false);
+            if (result.alreadySent) {
+              setCompletedState(result.lastSentTime);
+            }
+            if (result.success) {
+              showBanner(result.message, 'success');
+            } else {
+              showBanner(result.message, result.alreadySent ? 'info' : 'error');
+            }
+          })
+          .catch((err) => {
+            setButtonLoading(false);
+            showBanner('通信エラーが発生しました: ' + err.message, 'error');
+          });
+      } else {
+        // プレビュー環境でのシミュレーション動作
+        setTimeout(() => {
+          setButtonLoading(false);
+          const now = new Date();
+          const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const todayKey = now.toISOString().split('T')[0];
+          
+          try {
+            localStorage.setItem('warehouse_last_sent_date', todayKey);
+            localStorage.setItem('warehouse_last_sent_time', timeStr);
+          } catch (e) {}
+
+          setCompletedState(timeStr);
+          showBanner(`【プレビュー動作】GAS URL未設定のためシミュレーション送信しました。（${timeStr}）`, 'success');
+        }, 700);
+      }
+    }
+
+    // 送信中ローディング表示の切り替え
+    function setButtonLoading(isLoading) {
+      const btn = document.getElementById('submit-btn');
+      const icon = document.getElementById('btn-icon');
+      const spinner = document.getElementById('btn-spinner');
+      const text = document.getElementById('btn-text');
+
+      btn.disabled = isLoading;
+      if (isLoading) {
+        icon.classList.add('hidden');
+        spinner.classList.remove('hidden');
+        text.textContent = '確認・送信中...';
+      } else {
+        icon.classList.remove('hidden');
+        spinner.classList.add('hidden');
+        text.textContent = isAlreadySentToday ? '入庫終了連絡済み' : '入庫終了';
+      }
+    }
+
+    // 当日送信済み（「入庫終了連絡済み」）状態へUIを切り替え
+    function setCompletedState(timeStr) {
+      isAlreadySentToday = true;
+      lastSentTime = timeStr || '';
+
+      const btn = document.getElementById('submit-btn');
+      const icon = document.getElementById('btn-icon');
+      const text = document.getElementById('btn-text');
+
+      btn.classList.add('btn-completed');
+      text.textContent = '入庫終了連絡済み';
+
+      // アイコンをチェックマークに変更
+      icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>';
+    }
+
+    // 未送信状態へUIをリセット
+    function clearCompletedState() {
+      isAlreadySentToday = false;
+      lastSentTime = '';
+
+      const btn = document.getElementById('submit-btn');
+      const icon = document.getElementById('btn-icon');
+      const text = document.getElementById('btn-text');
+
+      btn.classList.remove('btn-completed');
+      text.textContent = '入庫終了';
+
+      // アイコンをメールアイコンに戻す
+      icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>';
+    }
+
+    // ==========================================
+    // 宛先設定モーダル関連の処理
+    // ==========================================
+
+    function openEmailModal() {
+      const statusEl = document.getElementById('modal-status');
+      statusEl.style.color = '#dc2626';
+      statusEl.textContent = '';
+      const urlInput = document.getElementById('gas-url-input');
+      if (urlInput) urlInput.value = gasApiUrl;
+      renderEmailTags();
+      document.getElementById('email-modal').classList.remove('hidden');
+    }
+
+    function saveGasUrl() {
+      const urlInput = document.getElementById('gas-url-input');
+      const statusEl = document.getElementById('modal-status');
+      const newUrl = urlInput.value.trim();
+
+      gasApiUrl = newUrl;
+      try {
+        localStorage.setItem('warehouse_gas_api_url', newUrl);
+      } catch (e) {}
+
+      statusEl.style.color = '#16a34a';
+      statusEl.textContent = 'GAS URLを保存しました。状態を再読み込みします...';
+      setTimeout(() => {
+        closeEmailModal();
+        loadInitialState();
+      }, 600);
+    }
+
+    function closeEmailModal() {
+      document.getElementById('email-modal').classList.add('hidden');
+    }
+
+    function closeModalOnBackdrop(event) {
+      if (event.target.id === 'email-modal') {
+        closeEmailModal();
+      }
+    }
+
+    // 本日の送信状態をリセットする処理
+    function resetTodayStatus() {
+      const statusEl = document.getElementById('modal-status');
+      const resetBtn = document.getElementById('reset-status-btn');
+
+      if (!isAlreadySentToday) {
+        statusEl.style.color = '#475569';
+        statusEl.textContent = '本日はまだ送信されていません（リセット不要です）。';
+        return;
+      }
+
+      resetBtn.disabled = true;
+      resetBtn.textContent = 'リセット中...';
+
+      if (gasApiUrl) {
+        fetch(gasApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'resetDailyStatus' })
+        })
+          .then(res => res.json())
+          .then(() => {
+            resetBtn.disabled = false;
+            resetBtn.textContent = '本日の送信済みをリセット';
+            clearCompletedState();
+            hideBanner();
+            statusEl.style.color = '#16a34a';
+            statusEl.textContent = '送信済み状態をリセットしました。再度「入庫終了」を押せます。';
+          })
+          .catch((err) => {
+            resetBtn.disabled = false;
+            resetBtn.textContent = '本日の送信済みをリセット';
+            statusEl.style.color = '#dc2626';
+            statusEl.textContent = 'リセットに失敗しました: ' + err.message;
+          });
+      } else {
+        // プレビュー環境でのリセット動作
+        setTimeout(() => {
+          try {
+            localStorage.removeItem('warehouse_last_sent_date');
+            localStorage.removeItem('warehouse_last_sent_time');
+          } catch (e) {}
+          resetBtn.disabled = false;
+          resetBtn.textContent = '本日の送信済みをリセット';
+          clearCompletedState();
+          hideBanner();
+          statusEl.style.color = '#16a34a';
+          statusEl.textContent = '送信済み状態をリセットしました。再度「入庫終了」を押せます。';
+        }, 300);
+      }
+    }
+
+    function renderEmailTags() {
+      const container = document.getElementById('email-list-container');
+      container.innerHTML = '';
+
+      if (recipientEmails.length === 0) {
+        container.innerHTML = '<span class="empty-msg">送信先が登録されていません。上の入力欄から追加してください。</span>';
+        return;
+      }
+
+      recipientEmails.forEach((email, index) => {
+        const tag = document.createElement('div');
+        tag.className = 'email-tag';
+        tag.innerHTML = `
+          <span>${escapeHtml(email)}</span>
+          <button type="button" onclick="removeEmail(${index})" class="tag-remove-btn" title="削除">&times;</button>
+        `;
+        container.appendChild(tag);
+      });
+    }
+
+    function addEmail() {
+      const input = document.getElementById('new-email-input');
+      const statusEl = document.getElementById('modal-status');
+      const rawValue = input.value.trim();
+      statusEl.textContent = '';
+
+      if (!rawValue) return;
+
+      const candidates = rawValue.split(',').map(e => e.trim()).filter(e => e !== '');
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      let addedCount = 0;
+
+      candidates.forEach(email => {
+        if (!emailRegex.test(email)) {
+          statusEl.textContent = `無効なメールアドレス形式です: ${email}`;
+          return;
+        }
+        if (!recipientEmails.includes(email)) {
+          recipientEmails.push(email);
+          addedCount++;
+        }
+      });
+
+      if (addedCount > 0) {
+        persistEmails();
+        renderEmailTags();
+        input.value = '';
+      }
+    }
+
+    function removeEmail(index) {
+      recipientEmails.splice(index, 1);
+      persistEmails();
+      renderEmailTags();
+    }
+
+    function persistEmails() {
+      try {
+        localStorage.setItem('warehouse_recipient_emails', JSON.stringify(recipientEmails));
+      } catch (e) {}
+
+      if (gasApiUrl) {
+        fetch(gasApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'saveEmails',
+            emails: recipientEmails
+          })
+        }).catch(() => {});
+      }
+    }
+
+    // ステータスバナー表示
+    function showBanner(message, type) {
+      const banner = document.getElementById('status-banner');
+      banner.classList.remove('hidden', 'status-success', 'status-info', 'status-error');
+      banner.classList.add(`status-${type}`);
+      banner.textContent = message;
+    }
+
+    function hideBanner() {
+      document.getElementById('status-banner').classList.add('hidden');
+    }
+
+    // XSS対策用エスケープ
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (match) => {
+        const escapeMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        return escapeMap[match];
+      });
+    }
+  </script>
+</body>
+</html>
