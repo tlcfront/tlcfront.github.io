@@ -1,1 +1,963 @@
+<!DOCTYPE html>l
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>修理依頼票アプリ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome (アイコン) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Inter & Noto Sans JP) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- html2pdf.js (PDF生成ライブラリ) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* PDF出力用の非表示領域（画面外に配置してレンダリングを正確にする） */
+        #pdf-template-container {
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            width: 210mm; /* A4幅 */
+            background: white;
+            color: #1f2937;
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        /* トーストアニメーション */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translate(-50%, -20px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-enter {
+            animation: fadeInDown 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-blue-700 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-screwdriver-wrench text-xl"></i>
+                <h1 class="text-lg font-bold tracking-wide">修理依頼票</h1>
+            </div>
+            <div id="header-actions" class="flex items-center space-x-2">
+                <button onclick="openSettingsModal()" class="bg-blue-800 hover:bg-blue-900 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow transition flex items-center space-x-1" title="GAS・スプレッドシート連携設定">
+                    <i class="fa-solid fa-gear"></i>
+                    <span class="hidden sm:inline">GAS設定</span>
+                </button>
+                <button onclick="syncFromGAS()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow transition flex items-center space-x-1" title="スプレッドシートから最新データを取得">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span class="hidden sm:inline">同期</span>
+                </button>
+                <button onclick="openFormView()" class="bg-white text-blue-700 hover:bg-blue-50 text-xs sm:text-sm font-bold px-3 py-2 rounded-lg shadow transition flex items-center space-x-1">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>新規作成</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-3xl w-full mx-auto px-4 py-4 pb-24">
+
+        <!-- ① 一覧画面 (初期画面) -->
+        <section id="list-view" class="space-y-4">
+            <!-- GAS連携の案内バナー -->
+            <div id="gas-status-banner" class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-start space-x-3 text-sm text-emerald-800 shadow-sm">
+                <i class="fa-solid fa-table text-emerald-600 text-lg mt-0.5"></i>
+                <div>
+                    <p class="font-semibold">Googleスプレッドシート (GAS) 連携モード</p>
+                    <p id="gas-status-text" class="text-xs text-emerald-700 mt-0.5">右上の「GAS設定」からウェブアプリURLと送信先メールアドレスを登録すると、自動保存・自動メール送信が有効になります。</p>
+                </div>
+            </div>
+
+            <!-- 履歴リストのヘッダー -->
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-sm font-bold text-gray-600 uppercase tracking-wider">作成履歴（新しい順）</h2>
+                <span id="record-count" class="text-xs font-medium bg-gray-200 text-gray-700 px-2.5 py-0.5 rounded-full">0件</span>
+            </div>
+
+            <!-- 履歴カードが並ぶコンテナ -->
+            <div id="records-container" class="space-y-3">
+                <!-- JSで動的に描画 -->
+            </div>
+
+            <!-- データが空の時の表示 -->
+            <div id="empty-state" class="hidden text-center py-12 bg-white rounded-2xl border border-dashed border-gray-300 shadow-sm">
+                <i class="fa-regular fa-clipboard text-4xl text-gray-300 mb-3"></i>
+                <p class="text-gray-500 font-medium">まだ修理依頼票がありません</p>
+                <p class="text-gray-400 text-sm mt-1">右上の「新規作成」から登録してください</p>
+                <button onclick="openFormView()" class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-medium px-5 py-2.5 rounded-xl shadow transition">
+                    <i class="fa-solid fa-plus mr-1"></i> 新規依頼票を作成
+                </button>
+            </div>
+        </section>
+
+        <!-- ② 新規作成 / 編集フォーム画面 -->
+        <section id="form-view" class="hidden">
+            <div class="bg-white rounded-2xl shadow-md overflow-hidden border border-gray-100">
+                <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+                    <h2 id="form-title" class="font-bold text-gray-800 flex items-center">
+                        <i class="fa-solid fa-pen-to-square text-blue-600 mr-2"></i>
+                        新規修理依頼票
+                    </h2>
+                    <button onclick="closeFormView()" class="text-gray-500 hover:text-gray-700 p-2 rounded-lg transition">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+
+                <form id="repair-form" class="p-4 sm:p-6 space-y-5" onsubmit="saveRecord(event)">
+                    <input type="hidden" id="record-id">
+
+                    <!-- 年月日 -->
+                    <div>
+                        <label for="input-date" class="block text-sm font-bold text-gray-700 mb-1">
+                            年月日 <span class="text-red-500">*</span>
+                        </label>
+                        <input type="date" id="input-date" required
+                            class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-gray-50 text-base">
+                    </div>
+
+                    <!-- 装置名 -->
+                    <div>
+                        <label for="input-equipment" class="block text-sm font-bold text-gray-700 mb-1">
+                            装置名 <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="input-equipment" required placeholder="例: 旋盤加工機 A-01"
+                            class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-gray-50 text-base">
+                    </div>
+
+                    <!-- 件名 -->
+                    <div>
+                        <label for="input-subject" class="block text-sm font-bold text-gray-700 mb-1">
+                            件名 <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="input-subject" required placeholder="例: 異音発生および油漏れ"
+                            class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-gray-50 text-base">
+                    </div>
+
+                    <!-- 状況 -->
+                    <div>
+                        <label for="input-status" class="block text-sm font-bold text-gray-700 mb-1">
+                            状況・詳細 <span class="text-red-500">*</span>
+                        </label>
+                        <textarea id="input-status" rows="4" required placeholder="故障の発生状況やエラーコードなどを入力してください..."
+                            class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-gray-50 text-base resize-none"></textarea>
+                    </div>
+
+                    <!-- 写真アップロード（写真1 & 写真2） -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                        <!-- 写真 1 -->
+                        <div class="border border-gray-200 rounded-xl p-3 bg-gray-50">
+                            <p class="text-sm font-bold text-gray-700 mb-2">写真 1</p>
+                            <div id="preview-container-1" class="relative w-full h-40 bg-gray-200 rounded-lg overflow-hidden flex items-center justify-center mb-3 border border-gray-300">
+                                <span id="placeholder-1" class="text-gray-400 text-xs flex flex-col items-center">
+                                    <i class="fa-regular fa-image text-2xl mb-1"></i>
+                                    写真なし
+                                </span>
+                                <img id="img-preview-1" class="w-full h-full object-cover hidden" alt="写真1">
+                                <button type="button" id="clear-img-1" onclick="clearImage(1)" class="hidden absolute top-2 right-2 bg-red-600 text-white w-7 h-7 rounded-full shadow flex items-center justify-center text-xs hover:bg-red-700">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <!-- カメラ撮影 -->
+                                <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium py-2.5 px-2 rounded-lg text-center shadow-sm transition flex items-center justify-center space-x-1">
+                                    <i class="fa-solid fa-camera"></i>
+                                    <span>撮影</span>
+                                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 1)">
+                                </label>
+                                <!-- ライブラリから選択 -->
+                                <label class="cursor-pointer bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-medium py-2.5 px-2 rounded-lg text-center shadow-sm transition flex items-center justify-center space-x-1">
+                                    <i class="fa-regular fa-images"></i>
+                                    <span>選択</span>
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 1)">
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 写真 2 -->
+                        <div class="border border-gray-200 rounded-xl p-3 bg-gray-50">
+                            <p class="text-sm font-bold text-gray-700 mb-2">写真 2</p>
+                            <div id="preview-container-2" class="relative w-full h-40 bg-gray-200 rounded-lg overflow-hidden flex items-center justify-center mb-3 border border-gray-300">
+                                <span id="placeholder-2" class="text-gray-400 text-xs flex flex-col items-center">
+                                    <i class="fa-regular fa-image text-2xl mb-1"></i>
+                                    写真なし
+                                </span>
+                                <img id="img-preview-2" class="w-full h-full object-cover hidden" alt="写真2">
+                                <button type="button" id="clear-img-2" onclick="clearImage(2)" class="hidden absolute top-2 right-2 bg-red-600 text-white w-7 h-7 rounded-full shadow flex items-center justify-center text-xs hover:bg-red-700">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <!-- カメラ撮影 -->
+                                <label class="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium py-2.5 px-2 rounded-lg text-center shadow-sm transition flex items-center justify-center space-x-1">
+                                    <i class="fa-solid fa-camera"></i>
+                                    <span>撮影</span>
+                                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 2)">
+                                </label>
+                                <!-- ライブラリから選択 -->
+                                <label class="cursor-pointer bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-medium py-2.5 px-2 rounded-lg text-center shadow-sm transition flex items-center justify-center space-x-1">
+                                    <i class="fa-regular fa-images"></i>
+                                    <span>選択</span>
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, 2)">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ボタン群 -->
+                    <div class="flex space-x-3 pt-4 border-t border-gray-200">
+                        <button type="button" onclick="closeFormView()" class="w-1/3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3.5 rounded-xl transition">
+                            キャンセル
+                        </button>
+                        <button type="submit" class="w-2/3 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>保存する</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- カスタム確認モーダル（alert/confirmの代わり） -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <h3 id="modal-title" class="text-lg font-bold text-gray-900">確認</h3>
+            <p id="modal-message" class="text-sm text-gray-600 leading-relaxed"></p>
+            <div id="modal-buttons" class="flex justify-end space-x-2 pt-2">
+                <button id="modal-cancel-btn" onclick="closeModal()" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-xl text-sm font-bold hover:bg-gray-300 transition">
+                    キャンセル
+                </button>
+                <button id="modal-confirm-btn" class="px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-bold hover:bg-red-700 transition">
+                    実行
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 transform -translate-x-1/2 z-50 bg-gray-900 text-white text-sm font-medium px-5 py-3 rounded-full shadow-lg flex items-center space-x-2 whitespace-nowrap">
+        <i id="toast-icon" class="fa-solid fa-check-circle text-emerald-400"></i>
+        <span id="toast-message"></span>
+    </div>
+
+    <!-- PDF生成用テンプレート（画面外に配置） -->
+    <div id="pdf-template-container">
+        <div id="pdf-content" class="p-10 bg-white text-gray-900" style="font-family: 'Noto Sans JP', sans-serif;">
+            <div class="border-b-4 border-blue-700 pb-4 mb-6 flex justify-between items-end">
+                <div>
+                    <h1 class="text-3xl font-bold tracking-wider text-gray-900">修 理 依 頼 票</h1>
+                    <p class="text-xs text-gray-500 mt-1">Repair Request Form</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm font-bold text-gray-700">作成日: <span id="pdf-date" class="font-normal ml-1"></span></p>
+                </div>
+            </div>
+
+            <table class="w-full border-collapse border border-gray-400 mb-6">
+                <tr>
+                    <th class="bg-gray-100 border border-gray-400 px-4 py-3 text-left text-sm font-bold w-1/4">装置名</th>
+                    <td id="pdf-equipment" class="border border-gray-400 px-4 py-3 text-base font-bold"></td>
+                </tr>
+                <tr>
+                    <th class="bg-gray-100 border border-gray-400 px-4 py-3 text-left text-sm font-bold">件名</th>
+                    <td id="pdf-subject" class="border border-gray-400 px-4 py-3 text-base font-bold"></td>
+                </tr>
+                <tr>
+                    <th class="bg-gray-100 border border-gray-400 px-4 py-3 text-left text-sm font-bold align-top">状況・詳細</th>
+                    <td id="pdf-status" class="border border-gray-400 px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed" style="min-height: 120px; height: 120px;"></td>
+                </tr>
+            </table>
+
+            <div class="mb-2">
+                <h3 class="text-sm font-bold bg-gray-100 border border-gray-400 border-b-0 px-4 py-2">添付写真</h3>
+                <div class="border border-gray-400 p-4 grid grid-cols-2 gap-4">
+                    <div class="text-center">
+                        <p class="text-xs font-bold text-gray-600 mb-1">写真 1</p>
+                        <div class="border border-gray-300 h-64 flex items-center justify-center bg-gray-50 overflow-hidden">
+                            <img id="pdf-img-1" class="max-w-full max-h-full object-contain hidden">
+                            <span id="pdf-no-img-1" class="text-xs text-gray-400">写真なし</span>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-xs font-bold text-gray-600 mb-1">写真 2</p>
+                        <div class="border border-gray-300 h-64 flex items-center justify-center bg-gray-50 overflow-hidden">
+                            <img id="pdf-img-2" class="max-w-full max-h-full object-contain hidden">
+                            <span id="pdf-no-img-2" class="text-xs text-gray-400">写真なし</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+    <!-- GAS設定モーダル -->
+    <div id="settings-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+            <div class="flex items-center justify-between border-b pb-2">
+                <h3 class="text-lg font-bold text-gray-900 flex items-center">
+                    <i class="fa-solid fa-gear text-blue-600 mr-2"></i>GAS・メール設定
+                </h3>
+                <button onclick="closeSettingsModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">GAS ウェブアプリURL</label>
+                    <input type="url" id="setting-gas-url" placeholder="https://script.google.com/macros/s/..."
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">送信先メールアドレス（修理担当など）</label>
+                    <input type="email" id="setting-to-email" placeholder="repair@example.com"
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button onclick="closeSettingsModal()" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-xl text-sm font-bold hover:bg-gray-300 transition">
+                    キャンセル
+                </button>
+                <button onclick="saveSettings()" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition">
+                    保存して同期
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 状態管理 ---
+        const STORAGE_KEY = 'repair_request_records_v1';
+        const SETTINGS_KEY = 'repair_request_gas_settings_v1';
+        let records = [];
+        let gasSettings = { url: '', toEmail: '' };
+        let currentPhoto1 = ''; // Base64データ（圧縮済み）
+        let currentPhoto2 = ''; // Base64データ（圧縮済み）
+
+        // --- 初期化 ---
+        window.onload = function() {
+            loadSettings();
+            loadRecords();
+            renderList();
+            if (gasSettings.url) {
+                syncFromGAS();
+            }
+        };
+
+        // 設定の読み込み・保存
+        function loadSettings() {
+            try {
+                const saved = localStorage.getItem(SETTINGS_KEY);
+                if (saved) gasSettings = JSON.parse(saved);
+            } catch (e) {}
+            updateGasBanner();
+        }
+
+        function updateGasBanner() {
+            const text = document.getElementById('gas-status-text');
+            if (!text) return;
+            if (gasSettings.url) {
+                text.textContent = `GAS連携中（送信先: ${gasSettings.toEmail || '未設定'}）。データはGoogleスプレッドシートに自動保存されます。`;
+            } else {
+                text.textContent = '右上の「GAS設定」からウェブアプリURLと送信先メールアドレスを登録すると、自動保存・自動メール送信が有効になります。';
+            }
+        }
+
+        function openSettingsModal() {
+            document.getElementById('setting-gas-url').value = gasSettings.url || '';
+            document.getElementById('setting-to-email').value = gasSettings.toEmail || '';
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function saveSettings() {
+            gasSettings.url = document.getElementById('setting-gas-url').value.trim();
+            gasSettings.toEmail = document.getElementById('setting-to-email').value.trim();
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(gasSettings));
+            updateGasBanner();
+            closeSettingsModal();
+            showToast('GAS設定を保存しました');
+            if (gasSettings.url) {
+                syncFromGAS();
+            }
+        }
+
+        // GASから一覧を同期
+        async function syncFromGAS() {
+            if (!gasSettings.url) {
+                showToast('先に「GAS設定」でURLを登録してください', 'error');
+                return;
+            }
+            showToast('スプレッドシートと同期中...', 'info');
+            try {
+                const res = await fetch(gasSettings.url);
+                const data = await res.json();
+                if (data.status === 'ok' && Array.isArray(data.records)) {
+                    records = data.records;
+                    persistRecords();
+                    renderList();
+                    showToast('スプレッドシートから最新データを取得しました');
+                } else {
+                    showToast('同期エラー: ' + (data.message || 'データ取得に失敗しました'), 'error');
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('GASとの通信に失敗しました。URLを確認してください。', 'error');
+            }
+        }
+
+        // データの読み込み
+        function loadRecords() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    records = JSON.parse(saved);
+                }
+            } catch (e) {
+                records = [];
+            }
+        }
+
+        // データの保存
+        function persistRecords() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            } catch (e) {
+                showToast('保存容量の上限に達しました。古いデータを削除してください。', 'error');
+            }
+        }
+
+        // --- 画面描画（履歴一覧） ---
+        function renderList() {
+            const container = document.getElementById('records-container');
+            const emptyState = document.getElementById('empty-state');
+            const countBadge = document.getElementById('record-count');
+
+            // 日付と作成日時の新しい順にソート
+            const sorted = [...records].sort((a, b) => {
+                if (b.date !== a.date) return b.date.localeCompare(a.date);
+                return (b.updatedAt || 0) - (a.updatedAt || 0);
+            });
+
+            countBadge.textContent = `${sorted.length}件`;
+            container.innerHTML = '';
+
+            if (sorted.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            sorted.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl p-4 shadow-sm border border-gray-200 hover:shadow-md transition';
+
+                // メール送信済みバッジ
+                const mailBadge = item.emailSent
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+                           <i class="fa-solid fa-check-double mr-1"></i>送信済
+                       </span>`
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700">
+                           <i class="fa-regular fa-clock mr-1"></i>未送信
+                       </span>`;
+
+                // 写真アイコン表示
+                const photoCount = (item.photo1 ? 1 : 0) + (item.photo2 ? 1 : 0);
+                const photoBadge = photoCount > 0
+                    ? `<span class="text-xs text-gray-500 flex items-center"><i class="fa-regular fa-image mr-1"></i>${photoCount}枚</span>`
+                    : '';
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">${escapeHtml(item.date)}</span>
+                            ${mailBadge}
+                            ${photoBadge}
+                        </div>
+                    </div>
+                    <h3 class="text-base font-bold text-gray-900 leading-snug mb-1">${escapeHtml(item.subject)}</h3>
+                    <p class="text-sm text-gray-600 flex items-center mb-3">
+                        <i class="fa-solid fa-gear text-gray-400 mr-1.5"></i>
+                        ${escapeHtml(item.equipment)}
+                    </p>
+                    <div class="grid grid-cols-3 gap-2 pt-3 border-t border-gray-100">
+                        <button onclick="sendEmailWithPDF('${item.id}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-2 rounded-xl transition flex items-center justify-center space-x-1 shadow-sm">
+                            <i class="fa-solid fa-envelope"></i>
+                            <span>メール/PDF</span>
+                        </button>
+                        <button onclick="editRecord('${item.id}')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold py-2.5 px-2 rounded-xl transition flex items-center justify-center space-x-1">
+                            <i class="fa-solid fa-pen"></i>
+                            <span>編集</span>
+                        </button>
+                        <button onclick="confirmDelete('${item.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold py-2.5 px-2 rounded-xl transition flex items-center justify-center space-x-1">
+                            <i class="fa-solid fa-trash"></i>
+                            <span>削除</span>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // --- フォーム制御 ---
+        function openFormView(isEdit = false) {
+            document.getElementById('list-view').classList.add('hidden');
+            document.getElementById('header-actions').classList.add('hidden');
+            document.getElementById('form-view').classList.remove('hidden');
+            document.getElementById('form-title').innerHTML = isEdit
+                ? '<i class="fa-solid fa-pen text-blue-600 mr-2"></i>修理依頼票の編集'
+                : '<i class="fa-solid fa-pen-to-square text-blue-600 mr-2"></i>新規修理依頼票';
+
+            if (!isEdit) {
+                document.getElementById('repair-form').reset();
+                document.getElementById('record-id').value = '';
+                // 本日の日付を初期値に設定
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('input-date').value = today;
+                clearImage(1);
+                clearImage(2);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function closeFormView() {
+            document.getElementById('form-view').classList.add('hidden');
+            document.getElementById('list-view').classList.remove('hidden');
+            document.getElementById('header-actions').classList.remove('hidden');
+        }
+
+        // --- 画像処理（カメラ・選択＆リサイズ圧縮） ---
+        function handleImageUpload(event, num) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // スマホ容量節約とPDF生成高速化のためリサイズ（最大幅800px）
+                    const canvas = document.createElement('canvas');
+                    const maxWidth = 800;
+                    const maxHeight = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > maxWidth) {
+                            height *= maxWidth / width;
+                            width = maxWidth;
+                        }
+                    } else {
+                        if (height > maxHeight) {
+                            width *= maxHeight / height;
+                            height = maxHeight;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // JPEG品質0.7でBase64変換
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                    setImagePreview(num, compressedDataUrl);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            // 同じファイルを再選択できるようにリセット
+            event.target.value = '';
+        }
+
+        function setImagePreview(num, dataUrl) {
+            if (num === 1) currentPhoto1 = dataUrl;
+            if (num === 2) currentPhoto2 = dataUrl;
+
+            const img = document.getElementById(`img-preview-${num}`);
+            const placeholder = document.getElementById(`placeholder-${num}`);
+            const clearBtn = document.getElementById(`clear-img-${num}`);
+
+            img.src = dataUrl;
+            img.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            clearBtn.classList.remove('hidden');
+        }
+
+        function clearImage(num) {
+            if (num === 1) currentPhoto1 = '';
+            if (num === 2) currentPhoto2 = '';
+
+            const img = document.getElementById(`img-preview-${num}`);
+            const placeholder = document.getElementById(`placeholder-${num}`);
+            const clearBtn = document.getElementById(`clear-img-${num}`);
+
+            img.src = '';
+            img.classList.add('hidden');
+            placeholder.classList.remove('hidden');
+            clearBtn.classList.add('hidden');
+        }
+
+        // --- 保存・編集・削除 ---
+        async function saveRecord(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('record-id').value;
+            const date = document.getElementById('input-date').value;
+            const equipment = document.getElementById('input-equipment').value.trim();
+            const subject = document.getElementById('input-subject').value.trim();
+            const status = document.getElementById('input-status').value.trim();
+
+            let targetRecord;
+            if (id) {
+                // 編集更新
+                const index = records.findIndex(r => r.id === id);
+                if (index !== -1) {
+                    records[index] = {
+                        ...records[index],
+                        date,
+                        equipment,
+                        subject,
+                        status,
+                        photo1: currentPhoto1,
+                        photo2: currentPhoto2,
+                        updatedAt: Date.now()
+                    };
+                    targetRecord = records[index];
+                }
+                showToast('依頼票を更新しました');
+            } else {
+                // 新規作成
+                targetRecord = {
+                    id: 'rep_' + Date.now(),
+                    date,
+                    equipment,
+                    subject,
+                    status,
+                    photo1: currentPhoto1,
+                    photo2: currentPhoto2,
+                    emailSent: false,
+                    updatedAt: Date.now()
+                };
+                records.push(targetRecord);
+                showToast('依頼票を保存しました');
+            }
+
+            persistRecords();
+            renderList();
+            closeFormView();
+
+            // GASに保存
+            if (gasSettings.url && targetRecord) {
+                showToast('スプレッドシートへ保存中...', 'info');
+                try {
+                    const res = await fetch(gasSettings.url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain' },
+                        body: JSON.stringify({ action: 'save', record: targetRecord })
+                    });
+                    const data = await res.json();
+                    if (data.status === 'ok') {
+                        targetRecord.photo1 = data.photo1 || targetRecord.photo1;
+                        targetRecord.photo2 = data.photo2 || targetRecord.photo2;
+                        persistRecords();
+                        renderList();
+                        showToast('スプレッドシートに保存しました');
+                    }
+                } catch (e) {
+                    console.error(e);
+                    showToast('スプレッドシート保存エラー（端末には保存済）', 'error');
+                }
+            }
+        }
+
+        function editRecord(id) {
+            const item = records.find(r => r.id === id);
+            if (!item) return;
+
+            document.getElementById('record-id').value = item.id;
+            document.getElementById('input-date').value = item.date;
+            document.getElementById('input-equipment').value = item.equipment;
+            document.getElementById('input-subject').value = item.subject;
+            document.getElementById('input-status').value = item.status;
+
+            if (item.photo1) setImagePreview(1, item.photo1); else clearImage(1);
+            if (item.photo2) setImagePreview(2, item.photo2); else clearImage(2);
+
+            openFormView(true);
+        }
+
+        function confirmDelete(id) {
+            const item = records.find(r => r.id === id);
+            if (!item) return;
+
+            openModal(
+                '依頼票の削除',
+                `「${item.subject}」を削除してもよろしいですか？この操作は取り消せません。`,
+                '削除する',
+                'bg-red-600 hover:bg-red-700',
+                async () => {
+                    records = records.filter(r => r.id !== id);
+                    persistRecords();
+                    renderList();
+                    closeModal();
+                    showToast('削除しました');
+
+                    if (gasSettings.url) {
+                        try {
+                            await fetch(gasSettings.url, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'text/plain' },
+                                body: JSON.stringify({ action: 'delete', id: id })
+                            });
+                        } catch (e) {
+                            console.error(e);
+                        }
+                    }
+                }
+            );
+        }
+
+        // --- PDF生成 & メール送信 ---
+        function sendEmailWithPDF(id) {
+            const item = records.find(r => r.id === id);
+            if (!item) return;
+
+            showToast('PDFを作成中...', 'info');
+
+            // PDFテンプレートに値をセット
+            document.getElementById('pdf-date').textContent = item.date;
+            document.getElementById('pdf-equipment').textContent = item.equipment;
+            document.getElementById('pdf-subject').textContent = item.subject;
+            document.getElementById('pdf-status').textContent = item.status;
+
+            const img1 = document.getElementById('pdf-img-1');
+            const noImg1 = document.getElementById('pdf-no-img-1');
+            if (item.photo1) {
+                img1.src = item.photo1;
+                img1.classList.remove('hidden');
+                noImg1.classList.add('hidden');
+            } else {
+                img1.src = '';
+                img1.classList.add('hidden');
+                noImg1.classList.remove('hidden');
+            }
+
+            const img2 = document.getElementById('pdf-img-2');
+            const noImg2 = document.getElementById('pdf-no-img-2');
+            if (item.photo2) {
+                img2.src = item.photo2;
+                img2.classList.remove('hidden');
+                noImg2.classList.add('hidden');
+            } else {
+                img2.src = '';
+                img2.classList.add('hidden');
+                noImg2.classList.remove('hidden');
+            }
+
+            const element = document.getElementById('pdf-content');
+            const fileName = `修理依頼票_${item.date}_${item.equipment}.pdf`;
+
+            const opt = {
+                margin:       5,
+                filename:     fileName,
+                image:        { type: 'jpeg', quality: 0.9 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // GAS連携が有効な場合は自動メール送信（PDFをBase64化してPOST）
+            if (gasSettings.url && gasSettings.toEmail) {
+                html2pdf().set(opt).from(element).outputPdf('datauristring').then(async (pdfDataUri) => {
+                    const pdfBase64 = pdfDataUri.split(',')[1];
+                    showToast('GASでメール送信中...', 'info');
+                    try {
+                        const res = await fetch(gasSettings.url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain' },
+                            body: JSON.stringify({
+                                action: 'sendEmail',
+                                toEmail: gasSettings.toEmail,
+                                record: item,
+                                pdfBase64: pdfBase64,
+                                fileName: fileName
+                            })
+                        });
+                        const data = await res.json();
+                        if (data.status === 'ok') {
+                            item.emailSent = true;
+                            item.updatedAt = Date.now();
+                            persistRecords();
+                            renderList();
+                            showToast('PDF付きメールを送信しました！');
+                        } else {
+                            showToast('送信エラー: ' + (data.message || ''), 'error');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        showToast('メール送信に失敗しました', 'error');
+                    }
+                }).catch(err => {
+                    console.error('PDF生成エラー:', err);
+                    showToast('PDFの作成に失敗しました', 'error');
+                });
+                return;
+            }
+
+            // GAS未設定時のフォールバック（ダウンロード＋mailto）
+            html2pdf().set(opt).from(element).save().then(() => {
+                // 送信済みステータスを更新
+                item.emailSent = true;
+                item.updatedAt = Date.now();
+                persistRecords();
+                renderList();
+
+                // メール作成画面を開く案内モーダル
+                const mailSubject = encodeURIComponent(`【修理依頼】${item.subject} (${item.equipment})`);
+                const mailBody = encodeURIComponent(
+                    `担当者様\n\nお疲れ様です。\n修理依頼票を作成いたしましたので、ダウンロードされたPDFファイルを添付の上、送付いたします。\n\n` +
+                    `■ 年月日: ${item.date}\n` +
+                    `■ 装置名: ${item.equipment}\n` +
+                    `■ 件名: ${item.subject}\n` +
+                    `■ 状況:\n${item.status}\n\n` +
+                    `ご確認のほどよろしくお願いいたします。`
+                );
+
+                openModal(
+                    'PDFをダウンロードしました',
+                    'メールアプリを開きますか？\n※セキュリティの仕様上、先ほど保存されたPDFファイルは手動でメールに添付して送信してください。',
+                    'メールを開く',
+                    'bg-blue-600 hover:bg-blue-700',
+                    () => {
+                        window.location.href = `mailto:?subject=${mailSubject}&body=${mailBody}`;
+                        closeModal();
+                    }
+                );
+            }).catch(err => {
+                console.error('PDF生成エラー:', err);
+                showToast('PDFの作成に失敗しました', 'error');
+            });
+        }
+
+        // --- Excel用 CSVエクスポート（OneDrive保存用） ---
+        function exportToCSV() {
+            if (records.length === 0) {
+                showToast('出力するデータがありません', 'error');
+                return;
+            }
+
+            // ヘッダー行
+            const headers = ['年月日', '装置名', '件名', '状況', '写真1', '写真2', 'メール送信状態'];
+            const rows = records.map(r => [
+                r.date,
+                r.equipment,
+                r.subject,
+                r.status.replace(/\r?\n/g, ' '), // CSVが崩れないよう改行をスペースに
+                r.photo1 ? 'あり' : 'なし',
+                r.photo2 ? 'あり' : 'なし',
+                r.emailSent ? '送信済' : '未送信'
+            ]);
+
+            // ダブルクォートでエスケープ
+            const csvContent = [
+                headers.join(','),
+                ...rows.map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+            ].join('\r\n');
+
+            // Excelで文字化けしないようにBOMを付与
+            const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+            const blob = new Blob([bom, csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            const today = new Date().toISOString().split('T')[0];
+            link.href = url;
+            link.download = `修理依頼票一覧_${today}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Excel用CSVを出力しました');
+        }
+
+        // --- ユーティリティ（モーダル・トースト・XSS対策） ---
+        let modalConfirmCallback = null;
+
+        function openModal(title, message, confirmText, btnClass, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').innerText = message;
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            confirmBtn.textContent = confirmText;
+            confirmBtn.className = `px-4 py-2 text-white rounded-xl text-sm font-bold transition ${btnClass}`;
+            modalConfirmCallback = onConfirm;
+            confirmBtn.onclick = () => {
+                if (modalConfirmCallback) modalConfirmCallback();
+            };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            modalConfirmCallback = null;
+        }
+
+        let toastTimer;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+
+            msg.textContent = message;
+            if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-red-400';
+            } else if (type === 'info') {
+                icon.className = 'fa-solid fa-spinner fa-spin text-blue-400';
+            } else {
+                icon.className = 'fa-solid fa-check-circle text-emerald-400';
+            }
+
+            toast.classList.remove('hidden');
+            toast.classList.add('toast-enter');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('toast-enter');
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
