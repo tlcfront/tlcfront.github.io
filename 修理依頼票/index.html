@@ -123,6 +123,17 @@
                             class="block w-full max-w-full min-w-0 appearance-none px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-gray-50 text-base box-border">
                     </div>
 
+                    <!-- 記入者 -->
+                    <div>
+                        <label for="input-reporter" class="block text-sm font-bold text-gray-700 mb-1">
+                            記入者
+                        </label>
+                        <select id="input-reporter"
+                            class="block w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-gray-50 text-base">
+                            <option value="">（選択なし）</option>
+                        </select>
+                    </div>
+
                     <!-- 装置名 -->
                     <div>
                         <label for="input-equipment" class="block text-sm font-bold text-gray-700 mb-1">
@@ -252,17 +263,33 @@
     <!-- PDF生成用テンプレート（画面外に配置） -->
     <div id="pdf-template-container">
         <div id="pdf-content" class="p-10 bg-white text-gray-900" style="font-family: 'Noto Sans JP', sans-serif;">
-            <div class="border-b-4 border-blue-700 pb-4 mb-6 flex justify-between items-end">
+            <div class="border-b-4 border-blue-700 pb-4 mb-6 flex justify-between items-start">
                 <div>
+                    <p class="text-sm font-bold text-gray-700 mb-1">東洋紡ロジスティクス（株）豊科コスモセンター</p>
                     <h1 class="text-3xl font-bold tracking-wider text-gray-900">修 理 依 頼 票</h1>
                     <p class="text-xs text-gray-500 mt-1">Repair Request Form</p>
                 </div>
-                <div class="text-right">
+                <div class="flex flex-col items-end space-y-2">
                     <p class="text-sm font-bold text-gray-700">作成日: <span id="pdf-date" class="font-normal ml-1"></span></p>
+                    <!-- 押印枠 -->
+                    <table class="border-collapse border border-gray-500 text-center">
+                        <tr>
+                            <th class="border border-gray-500 bg-gray-100 text-[11px] font-bold px-3 py-1 w-20">センター長</th>
+                            <th class="border border-gray-500 bg-gray-100 text-[11px] font-bold px-3 py-1 w-20">記入者</th>
+                        </tr>
+                        <tr>
+                            <td class="border border-gray-500 h-16 w-20"></td>
+                            <td class="border border-gray-500 h-16 w-20"></td>
+                        </tr>
+                    </table>
                 </div>
             </div>
 
             <table class="w-full border-collapse border border-gray-400 mb-6">
+                <tr>
+                    <th class="bg-gray-100 border border-gray-400 px-4 py-3 text-left text-sm font-bold w-1/4">記入者</th>
+                    <td id="pdf-reporter" class="border border-gray-400 px-4 py-3 text-base"></td>
+                </tr>
                 <tr>
                     <th class="bg-gray-100 border border-gray-400 px-4 py-3 text-left text-sm font-bold w-1/4">装置名</th>
                     <td id="pdf-equipment" class="border border-gray-400 px-4 py-3 text-base font-bold"></td>
@@ -338,6 +365,9 @@
         const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbw7P7CRJJ2-e_lsySOnnyq8-v3fotRTlHwFu8SQ2JDvLwL6-70Am3tPH1qfsoefc-gm/exec';
         const DEFAULT_TO_EMAIL = 'tlc.front@gmail.com, repair2@example.com';
 
+        // --- ★記入者の選択肢（必要に応じて名前を変更・追加してください） ---
+        const DEFAULT_REPORTERS = ['山水', '関', '吉田', '篠崎'];
+
         // --- 状態管理 ---
         const STORAGE_KEY = 'repair_request_records_v1';
         const SETTINGS_KEY = 'repair_request_gas_settings_v1';
@@ -348,6 +378,7 @@
 
         // --- 初期化 ---
         window.onload = function() {
+            populateReporters();
             loadSettings();
             loadRecords();
             renderList();
@@ -355,6 +386,19 @@
                 syncFromGAS();
             }
         };
+
+        // 記入者コンボボックスの選択肢を生成
+        function populateReporters() {
+            const select = document.getElementById('input-reporter');
+            if (!select) return;
+            select.innerHTML = '<option value="">（選択なし）</option>';
+            DEFAULT_REPORTERS.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                select.appendChild(opt);
+            });
+        }
 
         // 設定の読み込み・保存（HTML埋め込み値を優先／初期値として使用）
         function loadSettings() {
@@ -535,9 +579,11 @@
             if (!isEdit) {
                 document.getElementById('repair-form').reset();
                 document.getElementById('record-id').value = '';
-                // 本日の日付を初期値に設定
-                const today = new Date().toISOString().split('T')[0];
+                // 本日の日付を初期値に設定（ローカル時間基準）
+                const now = new Date();
+                const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
                 document.getElementById('input-date').value = today;
+                document.getElementById('input-reporter').value = '';
                 clearImage(1);
                 clearImage(2);
             }
@@ -628,6 +674,7 @@
 
             const id = document.getElementById('record-id').value;
             const date = document.getElementById('input-date').value;
+            const reporter = document.getElementById('input-reporter').value.trim();
             const equipment = document.getElementById('input-equipment').value.trim();
             const subject = document.getElementById('input-subject').value.trim();
             const status = document.getElementById('input-status').value.trim();
@@ -640,6 +687,7 @@
                     records[index] = {
                         ...records[index],
                         date,
+                        reporter,
                         equipment,
                         subject,
                         status,
@@ -655,6 +703,7 @@
                 targetRecord = {
                     id: 'rep_' + Date.now(),
                     date,
+                    reporter,
                     equipment,
                     subject,
                     status,
@@ -701,6 +750,7 @@
 
             document.getElementById('record-id').value = item.id;
             document.getElementById('input-date').value = formatDateStr(item.date);
+            document.getElementById('input-reporter').value = item.reporter || '';
             document.getElementById('input-equipment').value = item.equipment;
             document.getElementById('input-subject').value = item.subject;
             document.getElementById('input-status').value = item.status;
@@ -751,6 +801,7 @@
 
             // PDFテンプレートに値をセット
             document.getElementById('pdf-date').textContent = formatDateStr(item.date);
+            document.getElementById('pdf-reporter').textContent = item.reporter || '';
             document.getElementById('pdf-equipment').textContent = item.equipment;
             document.getElementById('pdf-subject').textContent = item.subject;
             document.getElementById('pdf-status').textContent = item.status;
