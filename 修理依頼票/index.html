@@ -458,7 +458,9 @@
 
             // 日付と作成日時の新しい順にソート
             const sorted = [...records].sort((a, b) => {
-                if (b.date !== a.date) return b.date.localeCompare(a.date);
+                const dateA = formatDateStr(a.date);
+                const dateB = formatDateStr(b.date);
+                if (dateB !== dateA) return dateB.localeCompare(dateA);
                 return (b.updatedAt || 0) - (a.updatedAt || 0);
             });
 
@@ -493,7 +495,7 @@
                 card.innerHTML = `
                     <div class="flex items-center justify-between gap-2 mb-1">
                         <div class="flex items-center gap-1.5 min-w-0">
-                            <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded shrink-0">${escapeHtml(item.date)}</span>
+                            <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded shrink-0">${escapeHtml(formatDateStr(item.date))}</span>
                             ${mailBadge}
                             ${photoBadge}
                         </div>
@@ -600,7 +602,7 @@
             const placeholder = document.getElementById(`placeholder-${num}`);
             const clearBtn = document.getElementById(`clear-img-${num}`);
 
-            img.src = dataUrl;
+            img.src = normalizeImageUrl(dataUrl);
             img.classList.remove('hidden');
             placeholder.classList.add('hidden');
             clearBtn.classList.remove('hidden');
@@ -698,7 +700,7 @@
             if (!item) return;
 
             document.getElementById('record-id').value = item.id;
-            document.getElementById('input-date').value = item.date;
+            document.getElementById('input-date').value = formatDateStr(item.date);
             document.getElementById('input-equipment').value = item.equipment;
             document.getElementById('input-subject').value = item.subject;
             document.getElementById('input-status').value = item.status;
@@ -748,7 +750,7 @@
             showToast('PDFを作成中...', 'info');
 
             // PDFテンプレートに値をセット
-            document.getElementById('pdf-date').textContent = item.date;
+            document.getElementById('pdf-date').textContent = formatDateStr(item.date);
             document.getElementById('pdf-equipment').textContent = item.equipment;
             document.getElementById('pdf-subject').textContent = item.subject;
             document.getElementById('pdf-status').textContent = item.status;
@@ -756,7 +758,7 @@
             const img1 = document.getElementById('pdf-img-1');
             const noImg1 = document.getElementById('pdf-no-img-1');
             if (item.photo1) {
-                img1.src = item.photo1;
+                img1.src = normalizeImageUrl(item.photo1);
                 img1.classList.remove('hidden');
                 noImg1.classList.add('hidden');
             } else {
@@ -768,7 +770,7 @@
             const img2 = document.getElementById('pdf-img-2');
             const noImg2 = document.getElementById('pdf-no-img-2');
             if (item.photo2) {
-                img2.src = item.photo2;
+                img2.src = normalizeImageUrl(item.photo2);
                 img2.classList.remove('hidden');
                 noImg2.classList.add('hidden');
             } else {
@@ -957,6 +959,32 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#039;');
+        }
+
+        // 英語表記の日付文字列やDate形式を YYYY-MM-DD に整形
+        function formatDateStr(val) {
+            if (!val) return '';
+            const s = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+            const d = new Date(s);
+            if (!isNaN(d.getTime())) {
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            }
+            return s;
+        }
+
+        // Googleドライブの共有URLを直接表示可能な画像URLに変換
+        function normalizeImageUrl(url) {
+            if (!url) return '';
+            if (url.startsWith('data:image')) return url;
+            const match = url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+            if (match && match[1]) {
+                return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1000`;
+            }
+            return url;
         }
     </script>
 </body>
