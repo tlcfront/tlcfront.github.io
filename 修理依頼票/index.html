@@ -326,7 +326,7 @@
 
     <script>
         // --- ★ここにGAS URLと送信先メールアドレス（複数人はカンマ区切り）を直接埋め込んでください ---
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyaxsVMDd-PAW88HmqBPcWxR8m1cefgpswf7XLd49-LYdk_jM9kTC4nW_Gv7G9LnzwoNg/exec';
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwGSRL4mme8j23SmMcPKaty3SPGx8ZLq0hfIXIl10yq0gYKU32zirI3QeJoTFAG6Hz47w/exec';
     const DEFAULT_TO_EMAIL = 'tlc.front@gmail.com, repair2@example.com';
 
         // --- ★記入者の選択肢（必要に応じて名前を変更・追加してください） ---
@@ -814,6 +814,16 @@
                 img2.classList.add('hidden');
                 noImg2.classList.remove('hidden');
             }
+
+            // 画像の読み込み完了を待ってからPDFを生成する
+            const waitForImage = (imgEl) => new Promise((resolve) => {
+                if (!imgEl.src || imgEl.classList.contains('hidden')) return resolve();
+                if (imgEl.complete && imgEl.naturalWidth > 0) return resolve();
+                imgEl.onload = () => resolve();
+                imgEl.onerror = () => resolve();
+                setTimeout(resolve, 3000); // 最大3秒待機
+            });
+            await Promise.all([waitForImage(img1), waitForImage(img2)]);
 
             const element = document.getElementById('pdf-content');
             const fileName = `修理依頼票_${item.date}_${item.equipment}.pdf`;
