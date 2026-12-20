@@ -1,7 +1,11 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
+<!-- 
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyaxsVMDd-PAW88HmqBPcWxR8m1cefgpswf7XLd49-LYdk_jM9kTC4nW_Gv7G9LnzwoNg/exec';
+    const DEFAULT_TO_EMAIL = 'tlc.front@gmail.com, repair2@example.com';
+    -->
+<meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>修理依頼票アプリ</title>
     <!-- Tailwind CSS -->
@@ -265,7 +269,6 @@
         <div id="pdf-content" class="p-10 bg-white text-gray-900" style="font-family: 'Noto Sans JP', sans-serif;">
             <div class="border-b-4 border-blue-700 pb-4 mb-6 flex justify-between items-start">
                 <div>
-                    <p class="text-sm font-bold text-gray-700 mb-1">東洋紡ロジスティクス（株）豊科コスモセンター</p>
                     <h1 class="text-3xl font-bold tracking-wider text-gray-900">修 理 依 頼 票</h1>
                     <p class="text-xs text-gray-500 mt-1">Repair Request Form</p>
                 </div>
@@ -279,17 +282,13 @@
                         </tr>
                         <tr>
                             <td class="border border-gray-500 h-16 w-20"></td>
-                            <td class="border border-gray-500 h-16 w-20"></td>
+                            <td id="pdf-reporter" class="border border-gray-500 h-16 w-20 text-xs font-bold align-middle"></td>
                         </tr>
                     </table>
                 </div>
             </div>
 
             <table class="w-full border-collapse border border-gray-400 mb-6">
-                <tr>
-                    <th class="bg-gray-100 border border-gray-400 px-4 py-3 text-left text-sm font-bold w-1/4">記入者</th>
-                    <td id="pdf-reporter" class="border border-gray-400 px-4 py-3 text-base"></td>
-                </tr>
                 <tr>
                     <th class="bg-gray-100 border border-gray-400 px-4 py-3 text-left text-sm font-bold w-1/4">装置名</th>
                     <td id="pdf-equipment" class="border border-gray-400 px-4 py-3 text-base font-bold"></td>
@@ -323,47 +322,16 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <!-- GAS設定モーダル -->
-    <div id="settings-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
-            <div class="flex items-center justify-between border-b pb-2">
-                <h3 class="text-lg font-bold text-gray-900 flex items-center">
-                    <i class="fa-solid fa-gear text-blue-600 mr-2"></i>GAS・メール設定
-                </h3>
-                <button onclick="closeSettingsModal()" class="text-gray-400 hover:text-gray-600">
-                    <i class="fa-solid fa-xmark text-xl"></i>
-                </button>
-            </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">GAS ウェブアプリURL</label>
-                    <input type="url" id="setting-gas-url" placeholder="https://script.google.com/macros/s/..."
-                        class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">送信先メールアドレス（修理担当など）</label>
-                    <input type="email" id="setting-to-email" placeholder="repair@example.com"
-                        class="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-gray-50">
-                </div>
-            </div>
-            <div class="flex justify-end space-x-2 pt-2">
-                <button onclick="closeSettingsModal()" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-xl text-sm font-bold hover:bg-gray-300 transition">
-                    キャンセル
-                </button>
-                <button onclick="saveSettings()" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition">
-                    保存して同期
-                </button>
+            <div class="text-right mt-2">
+                <p class="text-sm font-bold text-gray-800">東洋紡ロジスティクス（株）豊科コスモセンター</p>
             </div>
         </div>
     </div>
 
     <script>
         // --- ★ここにGAS URLと送信先メールアドレス（複数人はカンマ区切り）を直接埋め込んでください ---
-        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbw7P7CRJJ2-e_lsySOnnyq8-v3fotRTlHwFu8SQ2JDvLwL6-70Am3tPH1qfsoefc-gm/exec';
-        const DEFAULT_TO_EMAIL = 'tlc.front@gmail.com, repair2@example.com';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyaxsVMDd-PAW88HmqBPcWxR8m1cefgpswf7XLd49-LYdk_jM9kTC4nW_Gv7G9LnzwoNg/exec';
+    const DEFAULT_TO_EMAIL = 'tlc.front@gmail.com, repair2@example.com';
 
         // --- ★記入者の選択肢（必要に応じて名前を変更・追加してください） ---
         const DEFAULT_REPORTERS = ['山水', '関', '吉田', '篠崎'];
