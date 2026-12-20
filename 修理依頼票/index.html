@@ -1,4 +1,4 @@
-<!DOCTYPE html>l
+<!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
@@ -345,11 +345,15 @@
     </div>
 
     <script>
+        // --- ★ここにGAS URLと送信先メールアドレスを直接埋め込んでください ---
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzl5JY4m1-rHRIrecaBwUjlzr6YpCx9rC4m42UD1Xr7-SJZ9TVHp-ZxksOX2WeSO1b7Ug/exec';
+        const DEFAULT_TO_EMAIL = 'tlc.front@gmail.com';
+
         // --- 状態管理 ---
         const STORAGE_KEY = 'repair_request_records_v1';
         const SETTINGS_KEY = 'repair_request_gas_settings_v1';
         let records = [];
-        let gasSettings = { url: '', toEmail: '' };
+        let gasSettings = { url: DEFAULT_GAS_URL, toEmail: DEFAULT_TO_EMAIL };
         let currentPhoto1 = ''; // Base64データ（圧縮済み）
         let currentPhoto2 = ''; // Base64データ（圧縮済み）
 
@@ -358,16 +362,24 @@
             loadSettings();
             loadRecords();
             renderList();
-            if (gasSettings.url) {
+            if (gasSettings.url && !gasSettings.url.includes('YOUR_SCRIPT_ID')) {
                 syncFromGAS();
             }
         };
 
-        // 設定の読み込み・保存
+        // 設定の読み込み・保存（HTML埋め込み値を優先／初期値として使用）
         function loadSettings() {
+            gasSettings = {
+                url: DEFAULT_GAS_URL,
+                toEmail: DEFAULT_TO_EMAIL
+            };
             try {
                 const saved = localStorage.getItem(SETTINGS_KEY);
-                if (saved) gasSettings = JSON.parse(saved);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.url) gasSettings.url = parsed.url;
+                    if (parsed.toEmail) gasSettings.toEmail = parsed.toEmail;
+                }
             } catch (e) {}
             updateGasBanner();
         }
