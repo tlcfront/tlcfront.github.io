@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<!-- 
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyaxsVMDd-PAW88HmqBPcWxR8m1cefgpswf7XLd49-LYdk_jM9kTC4nW_Gv7G9LnzwoNg/exec';
-    const DEFAULT_TO_EMAIL = 'tlc.front@gmail.com, repair2@example.com';
-    -->
-<meta charset="UTF-8">
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>修理依頼票アプリ</title>
     <!-- Tailwind CSS -->
@@ -761,11 +757,32 @@
         }
 
         // --- PDF生成 & メール送信 ---
-        function sendEmailWithPDF(id) {
+        async function sendEmailWithPDF(id) {
             const item = records.find(r => r.id === id);
             if (!item) return;
 
             showToast('PDFを作成中...', 'info');
+
+            // 写真がGoogleドライブURLの場合、CORS回避のためGAS経由でBase64を取得する
+            let p1 = item.photo1 || '';
+            let p2 = item.photo2 || '';
+            const needsFetch = (p1 && !p1.startsWith('data:image')) || (p2 && !p2.startsWith('data:image'));
+            if (needsFetch && gasSettings.url && !gasSettings.url.includes('YOUR_SCRIPT_ID')) {
+                try {
+                    const imgRes = await fetch(gasSettings.url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain' },
+                        body: JSON.stringify({ action: 'getImages', urls: [p1, p2] })
+                    });
+                    const imgData = await imgRes.json();
+                    if (imgData.status === 'ok' && Array.isArray(imgData.images)) {
+                        if (imgData.images[0]) p1 = imgData.images[0];
+                        if (imgData.images[1]) p2 = imgData.images[1];
+                    }
+                } catch (e) {
+                    console.error('画像Base64取得エラー:', e);
+                }
+            }
 
             // PDFテンプレートに値をセット
             document.getElementById('pdf-date').textContent = formatDateStr(item.date);
@@ -776,8 +793,8 @@
 
             const img1 = document.getElementById('pdf-img-1');
             const noImg1 = document.getElementById('pdf-no-img-1');
-            if (item.photo1) {
-                img1.src = normalizeImageUrl(item.photo1);
+            if (p1) {
+                img1.src = normalizeImageUrl(p1);
                 img1.classList.remove('hidden');
                 noImg1.classList.add('hidden');
             } else {
@@ -788,8 +805,8 @@
 
             const img2 = document.getElementById('pdf-img-2');
             const noImg2 = document.getElementById('pdf-no-img-2');
-            if (item.photo2) {
-                img2.src = normalizeImageUrl(item.photo2);
+            if (p2) {
+                img2.src = normalizeImageUrl(p2);
                 img2.classList.remove('hidden');
                 noImg2.classList.add('hidden');
             } else {
