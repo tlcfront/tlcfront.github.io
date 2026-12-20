@@ -59,10 +59,6 @@
                 <h1 class="text-lg font-bold tracking-wide">修理依頼票</h1>
             </div>
             <div id="header-actions" class="flex items-center space-x-2">
-                <button onclick="openSettingsModal()" class="bg-blue-800 hover:bg-blue-900 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow transition flex items-center space-x-1" title="GAS・スプレッドシート連携設定">
-                    <i class="fa-solid fa-gear"></i>
-                    <span class="hidden sm:inline">GAS設定</span>
-                </button>
                 <button onclick="syncFromGAS()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg shadow transition flex items-center space-x-1" title="スプレッドシートから最新データを取得">
                     <i class="fa-solid fa-rotate"></i>
                     <span class="hidden sm:inline">同期</span>
@@ -80,15 +76,6 @@
 
         <!-- ① 一覧画面 (初期画面) -->
         <section id="list-view" class="space-y-4">
-            <!-- GAS連携の案内バナー -->
-            <div id="gas-status-banner" class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-start space-x-3 text-sm text-emerald-800 shadow-sm">
-                <i class="fa-solid fa-table text-emerald-600 text-lg mt-0.5"></i>
-                <div>
-                    <p class="font-semibold">Googleスプレッドシート (GAS) 連携モード</p>
-                    <p id="gas-status-text" class="text-xs text-emerald-700 mt-0.5">右上の「GAS設定」からウェブアプリURLと送信先メールアドレスを登録すると、自動保存・自動メール送信が有効になります。</p>
-                </div>
-            </div>
-
             <!-- 履歴リストのヘッダー -->
             <div class="flex items-center justify-between px-1">
                 <h2 class="text-sm font-bold text-gray-600 uppercase tracking-wider">作成履歴（新しい順）</h2>
@@ -96,7 +83,7 @@
             </div>
 
             <!-- 履歴カードが並ぶコンテナ -->
-            <div id="records-container" class="space-y-3">
+            <div id="records-container" class="space-y-2">
                 <!-- JSで動的に描画 -->
             </div>
 
@@ -347,9 +334,9 @@
     </div>
 
     <script>
-        // --- ★ここにGAS URLと送信先メールアドレスを直接埋め込んでください ---
-        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzl5JY4m1-rHRIrecaBwUjlzr6YpCx9rC4m42UD1Xr7-SJZ9TVHp-ZxksOX2WeSO1b7Ug/exec';
-        const DEFAULT_TO_EMAIL = 'tlc.front@gmail.com';
+        // --- ★ここにGAS URLと送信先メールアドレス（複数人はカンマ区切り）を直接埋め込んでください ---
+        const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbw7P7CRJJ2-e_lsySOnnyq8-v3fotRTlHwFu8SQ2JDvLwL6-70Am3tPH1qfsoefc-gm/exec';
+        const DEFAULT_TO_EMAIL = 'tlc.front@gmail.com, repair2@example.com';
 
         // --- 状態管理 ---
         const STORAGE_KEY = 'repair_request_records_v1';
@@ -486,46 +473,45 @@
 
             sorted.forEach(item => {
                 const card = document.createElement('div');
-                card.className = 'bg-white rounded-2xl p-4 shadow-sm border border-gray-200 hover:shadow-md transition';
+                card.className = 'bg-white rounded-xl p-2.5 shadow-sm border border-gray-200 hover:shadow-md transition';
 
                 // メール送信済みバッジ
                 const mailBadge = item.emailSent
-                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
-                           <i class="fa-solid fa-check-double mr-1"></i>送信済
+                    ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0">
+                           <i class="fa-solid fa-check-double mr-0.5"></i>送信済
                        </span>`
-                    : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700">
-                           <i class="fa-regular fa-clock mr-1"></i>未送信
+                    : `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 shrink-0">
+                           <i class="fa-regular fa-clock mr-0.5"></i>未送信
                        </span>`;
 
                 // 写真アイコン表示
                 const photoCount = (item.photo1 ? 1 : 0) + (item.photo2 ? 1 : 0);
                 const photoBadge = photoCount > 0
-                    ? `<span class="text-xs text-gray-500 flex items-center"><i class="fa-regular fa-image mr-1"></i>${photoCount}枚</span>`
+                    ? `<span class="text-[10px] text-gray-500 flex items-center shrink-0"><i class="fa-regular fa-image mr-0.5"></i>${photoCount}</span>`
                     : '';
 
                 card.innerHTML = `
-                    <div class="flex items-start justify-between gap-2 mb-2">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">${escapeHtml(item.date)}</span>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded shrink-0">${escapeHtml(item.date)}</span>
                             ${mailBadge}
                             ${photoBadge}
                         </div>
+                        <span class="text-[11px] text-gray-500 truncate flex items-center">
+                            <i class="fa-solid fa-gear text-gray-400 mr-1 text-[10px]"></i>${escapeHtml(item.equipment)}
+                        </span>
                     </div>
-                    <h3 class="text-base font-bold text-gray-900 leading-snug mb-1">${escapeHtml(item.subject)}</h3>
-                    <p class="text-sm text-gray-600 flex items-center mb-3">
-                        <i class="fa-solid fa-gear text-gray-400 mr-1.5"></i>
-                        ${escapeHtml(item.equipment)}
-                    </p>
-                    <div class="grid grid-cols-3 gap-2 pt-3 border-t border-gray-100">
-                        <button onclick="sendEmailWithPDF('${item.id}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 px-2 rounded-xl transition flex items-center justify-center space-x-1 shadow-sm">
+                    <h3 class="text-sm font-bold text-gray-900 leading-tight truncate mb-2">${escapeHtml(item.subject)}</h3>
+                    <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-gray-100">
+                        <button onclick="sendEmailWithPDF('${item.id}')" class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold py-1.5 px-1 rounded-lg transition flex items-center justify-center space-x-1 shadow-sm">
                             <i class="fa-solid fa-envelope"></i>
                             <span>メール/PDF</span>
                         </button>
-                        <button onclick="editRecord('${item.id}')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold py-2.5 px-2 rounded-xl transition flex items-center justify-center space-x-1">
+                        <button onclick="editRecord('${item.id}')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] font-bold py-1.5 px-1 rounded-lg transition flex items-center justify-center space-x-1">
                             <i class="fa-solid fa-pen"></i>
                             <span>編集</span>
                         </button>
-                        <button onclick="confirmDelete('${item.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold py-2.5 px-2 rounded-xl transition flex items-center justify-center space-x-1">
+                        <button onclick="confirmDelete('${item.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold py-1.5 px-1 rounded-lg transition flex items-center justify-center space-x-1">
                             <i class="fa-solid fa-trash"></i>
                             <span>削除</span>
                         </button>
