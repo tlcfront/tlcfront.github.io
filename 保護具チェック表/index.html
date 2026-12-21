@@ -1,1 +1,2032 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>フロント・総務保護具チェック表</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       ベース＆デザインシステム（前バージョンのクリーンなデザインを完全復元）
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
+    body {
+      font-family: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    /* SVGアイコン共通 */
+    .icon {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex-shrink: 0;
+    }
+    .icon-sm { width: 16px; height: 16px; }
+    .icon-lg { width: 22px; height: 22px; }
+
+    /* ==========================================================================
+       ヘッダー＆ナビゲーション
+       ========================================================================== */
+    .app-header {
+      background-color: #0f172a;
+      color: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    .header-inner {
+      max-width: 1152px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      background-color: #2563eb;
+      color: #ffffff;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.4);
+    }
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+    }
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .server-config-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #cbd5e1;
+      font-size: 0.7rem;
+      padding: 1px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-left: 4px;
+    }
+    .server-config-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #10b981;
+    }
+    .status-dot.syncing {
+      background-color: #f59e0b;
+      animation: pulse 1.2s infinite;
+    }
+    .status-dot.error {
+      background-color: #f43f5e;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .nav-tabs {
+      display: flex;
+      background-color: #1e293b;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+      border: 1px solid #334155;
+    }
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: #cbd5e1;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover {
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+    .nav-btn.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    /* ==========================================================================
+       メインレイアウト＆カード
+       ========================================================================== */
+    .main-container {
+      max-width: 1152px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+      flex: 1;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    .card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+      margin-bottom: 20px;
+    }
+
+    /* コントロールグリッド */
+    .control-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 768px) {
+      .control-grid {
+        grid-template-columns: 240px 1fr;
+      }
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #0f172a;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .form-input:focus, .form-select:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .worker-row {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-icon {
+      padding: 10px 14px;
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      color: #334155;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .btn-icon:hover:not(:disabled) {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    .btn-icon:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: #2563eb;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* 進捗バー＆ピル */
+    .progress-bar-wrap {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background-color: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background-color: #2563eb;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .worker-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .worker-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .worker-pill:hover {
+      border-color: #cbd5e1;
+      background-color: #f1f5f9;
+    }
+    .worker-pill.checked {
+      background-color: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #059669;
+    }
+    .worker-pill.has-bad {
+      background-color: #fff1f2;
+      border-color: #fecdd3;
+      color: #e11d48;
+    }
+    .worker-pill.current {
+      background-color: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+    }
+
+    /* ==========================================================================
+       点検項目カード＆3段階ボタン（リング強調スタイル復元）
+       ========================================================================== */
+    .checklist-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .check-card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s ease;
+    }
+    .check-card.status-good {
+      border-color: #a7f3d0;
+    }
+    .check-card.status-warn {
+      border-color: #fde68a;
+    }
+    .check-card.status-bad {
+      border-color: #fecdd3;
+      background-color: #fffcfd;
+    }
+
+    .check-card-top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .check-card-top {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .item-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .item-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background-color: #f1f5f9;
+      color: #475569;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .item-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background-color: #eff6ff;
+      color: #2563eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .item-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .item-sub {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: 1px;
+    }
+
+    /* 判定ボタン（良・やや不良・不良） */
+    .status-btn-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 640px) {
+      .status-btn-group {
+        width: 315px;
+      }
+    }
+    .status-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      color: #475569;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: all 0.15s ease;
+    }
+    .status-btn:hover {
+      background-color: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+    .status-btn.active-good {
+      background-color: #10b981;
+      border-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.35);
+    }
+    .status-btn.active-warn {
+      background-color: #f59e0b;
+      border-color: #d97706;
+      color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35);
+    }
+    .status-btn.active-bad {
+      background-color: #f43f5e;
+      border-color: #e11d48;
+      color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.35);
+    }
+
+    /* 不良時のサイズ選択パネル */
+    .size-panel {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background-color: #fff1f2;
+      border: 1px solid #fecdd3;
+      border-radius: 12px;
+    }
+    .size-panel-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #be123c;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    /* 対象部位選択（上下とも・上のみ・下のみ） */
+    .part-mode-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .part-mode-btn {
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid #fda4af;
+      background-color: #ffffff;
+      color: #be123c;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .part-mode-btn:hover {
+      background-color: #ffe4e6;
+    }
+    .part-mode-btn.selected {
+      background-color: #be123c;
+      border-color: #be123c;
+      color: #ffffff;
+    }
+
+    .size-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .size-row-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #881337;
+      min-width: 76px;
+    }
+    .size-chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .size-chip {
+      min-width: 48px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #fda4af;
+      background-color: #ffffff;
+      color: #be123c;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .size-chip:hover {
+      background-color: #ffe4e6;
+    }
+    .size-chip.selected {
+      background-color: #e11d48;
+      border-color: #e11d48;
+      color: #ffffff;
+      box-shadow: 0 2px 4px rgba(225, 29, 72, 0.25);
+    }
+
+    /* アクションフッター */
+    .action-footer {
+      margin-top: 20px;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-secondary {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+    }
+    .btn-secondary:hover {
+      background-color: #f8fafc;
+      border-color: #94a3b8;
+    }
+    .btn-primary {
+      background-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+    }
+    .btn-primary:hover {
+      background-color: #1d4ed8;
+    }
+    .btn-dark {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .btn-dark:hover {
+      background-color: #1e293b;
+    }
+
+    /* ==========================================================================
+       月別一覧・A4横向き印刷シートスタイル
+       ========================================================================== */
+    .print-toolbar {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sheet-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 12px;
+    }
+    .a4-sheet {
+      background-color: #ffffff;
+      width: 100%;
+      min-width: 920px;
+      max-width: 1152px;
+      margin: 0 auto;
+      padding: 28px 32px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+      color: #0f172a;
+    }
+
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .sheet-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #0f172a;
+    }
+    .sheet-meta {
+      margin-top: 6px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .sheet-right-top {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .print-date-label {
+      font-size: 0.78rem;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    /* 押印欄（部長・グループ長の2枠） */
+    .stamp-table {
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 0.78rem;
+    }
+    .stamp-table th {
+      border: 1px solid #64748b;
+      background-color: #f1f5f9;
+      padding: 4px 12px;
+      min-width: 88px;
+      white-space: nowrap;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .stamp-table td {
+      border: 1px solid #64748b;
+      height: 52px;
+      min-width: 88px;
+      background-color: #ffffff;
+    }
+
+    /* 判定基準バー（表の上部） */
+    .legend-banner {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background-color: #f8fafc;
+      padding: 8px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: #334155;
+    }
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .legend-note {
+      font-size: 0.74rem;
+      color: #64748b;
+    }
+
+    /* 点検結果マトリクス表 */
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 0.84rem;
+    }
+    .matrix-table th, .matrix-table td {
+      border: 1px solid #cbd5e1;
+      padding: 9px 6px;
+      text-align: center;
+      vertical-align: middle;
+      word-break: break-word;
+    }
+    .matrix-table thead th {
+      background-color: #1e293b;
+      color: #ffffff;
+      font-weight: 700;
+      border-color: #1e293b;
+      padding: 10px 6px;
+    }
+    .matrix-col-item {
+      width: 145px;
+      text-align: left !important;
+      padding-left: 12px !important;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .matrix-table thead th.matrix-col-item {
+      background-color: #1e293b;
+      color: #ffffff;
+    }
+    .item-cell-title {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: #0f172a;
+    }
+    .item-cell-note {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 400;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .cell-good {
+      color: #059669;
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+    .cell-warn {
+      background-color: #fffbeb;
+      color: #d97706;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .cell-bad {
+      background-color: #fff1f2;
+      color: #e11d48;
+      font-weight: 800;
+    }
+    .cell-bad-mark {
+      font-size: 1.35rem;
+      line-height: 1.1;
+    }
+    .cell-size-tag {
+      display: inline-block;
+      background-color: #e11d48;
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1.25;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-top: 4px;
+    }
+    .cell-empty {
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .row-meta td {
+      background-color: #f8fafc;
+      font-size: 0.76rem;
+      color: #475569;
+      padding: 7px 6px;
+    }
+    .row-meta td.matrix-col-item {
+      font-weight: 700;
+      color: #334155;
+    }
+
+    /* 下部：不良判定・交換サイズ集計 / 特記事項 */
+    .sheet-bottom-section {
+      margin-top: 16px;
+    }
+    .bottom-section-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bottom-section-title::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background-color: #1e293b;
+    }
+    .exchange-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background-color: #f8fafc;
+      padding: 12px 14px;
+      min-height: 52px;
+      font-size: 0.82rem;
+      color: #475569;
+      line-height: 1.6;
+    }
+    .exchange-box {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      padding: 8px 12px;
+      min-height: 56px;
+    }
+    .exchange-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #0f172a;
+    }
+
+    /* ==========================================================================
+       モーダル＆トースト通知
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      background-color: #ffffff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 460px;
+      overflow: hidden;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .modal-body {
+      padding: 20px;
+    }
+    .add-member-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .member-list {
+      max-height: 260px;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+    .member-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .member-item:last-child {
+      border-bottom: none;
+    }
+    .member-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .icon-action-btn {
+      background: none;
+      border: none;
+      padding: 6px 8px;
+      border-radius: 6px;
+      color: #64748b;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-action-btn:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .icon-action-btn.danger:hover {
+      background-color: #fff1f2;
+      color: #e11d48;
+    }
+    .modal-footer {
+      padding: 12px 20px;
+      background-color: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      text-align: right;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ==========================================================================
+       A4横向き印刷用メディアクエリ
+       ========================================================================== */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+      body {
+        background-color: #ffffff !important;
+      }
+      .app-header, .print-toolbar, .no-print, .toast, .modal-backdrop {
+        display: none !important;
+      }
+      .main-container {
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .tab-panel {
+        display: block !important;
+      }
+      #panel-check {
+        display: none !important;
+      }
+      .sheet-scroll-wrap {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+      .a4-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        width: 100% !important;
+      }
+      .cell-warn, .cell-bad, .cell-size-tag, .matrix-table thead th, .matrix-col-item, .row-meta td, .stamp-table th, .legend-banner, .exchange-box {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- アプリヘッダー -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg class="icon icon-lg" viewBox="0 0 24 24">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">フロント・総務保護具チェック表</div>
+          <div class="sync-status">
+            <span id="sync-dot" class="status-dot syncing"></span>
+            <span id="sync-text">ローカルサーバー接続中...</span>
+            <button type="button" class="server-config-btn" onclick="openServerModal()">サーバー設定</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="画面切り替え">
+        <button type="button" id="nav-check" class="nav-btn active" onclick="switchTab('check')">
+          <svg class="icon icon-sm" viewBox="0 0 24 24">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          <span>点検入力</span>
+        </button>
+        <button type="button" id="nav-print" class="nav-btn" onclick="switchTab('print')">
+          <svg class="icon icon-sm" viewBox="0 0 24 24">
+            <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+          </svg>
+          <span>月別一覧・A4印刷</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+
+    <!-- ========================================================================
+         タブ1：点検入力画面
+         ======================================================================== -->
+    <section id="panel-check" class="tab-panel active">
+      <div class="card">
+        <div class="control-grid">
+          <!-- 対象年月 -->
+          <div>
+            <label for="check-month" class="form-label">対象年月（変更で自動読込）</label>
+            <input type="month" id="check-month" class="form-input" onchange="onMonthChanged(this.value)">
+          </div>
+
+          <!-- 作業者選択 -->
+          <div>
+            <div class="label-row">
+              <label for="worker-select" class="form-label" style="margin-bottom:0;">作業者名を選択</label>
+              <button type="button" class="link-btn" onclick="openMemberModal()">
+                <svg class="icon icon-sm" viewBox="0 0 24 24">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                <span>名簿を編集</span>
+              </button>
+            </div>
+            <div class="worker-row">
+              <button type="button" id="btn-prev-worker" class="btn-icon" title="前の作業者" onclick="moveWorker(-1)">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <select id="worker-select" class="form-select" onchange="onWorkerChanged()"></select>
+              <button type="button" id="btn-next-worker" class="btn-icon" title="次の作業者" onclick="moveWorker(1)">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 進捗バーと作業者ピル -->
+        <div class="progress-bar-wrap">
+          <div class="progress-header">
+            <span style="color:#64748b; font-weight:700;">今月の点検完了状況</span>
+            <span id="progress-text" style="color:#2563eb; font-weight:700;">0 / 0 名完了</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <div id="worker-pills" class="worker-pills"></div>
+        </div>
+      </div>
+
+      <!-- 5項目の保護具チェックリスト -->
+      <div id="checklist-container" class="checklist-grid"></div>
+
+      <!-- 入力操作ボタン -->
+      <div class="action-footer">
+        <button type="button" class="btn btn-secondary" onclick="clearCurrentWorkerData()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+          </svg>
+          <span>この人の入力をリセット</span>
+        </button>
+
+        <button type="button" class="btn btn-primary" onclick="saveCurrentAndNotify()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+          </svg>
+          <span>サーバーに保存する</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         タブ2：月別一覧・A4横向き印刷画面
+         ======================================================================== -->
+    <section id="panel-print" class="tab-panel">
+      <div class="print-toolbar no-print">
+        <div class="toolbar-left">
+          <div>
+            <label for="print-month" class="form-label">表示・印刷する年月</label>
+            <input type="month" id="print-month" class="form-input" style="width:180px;" onchange="onMonthChanged(this.value)">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" onclick="exportMonthAsCSV()">
+            <svg class="icon icon-sm" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>CSVダウンロード</span>
+          </button>
+          <button type="button" class="btn btn-dark" onclick="window.print()">
+            <svg class="icon icon-sm" viewBox="0 0 24 24">
+              <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>A4サイズで印刷 / PDF保存</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- A4印刷プレビューシート -->
+      <div class="sheet-scroll-wrap">
+        <div class="a4-sheet">
+          <div class="sheet-header">
+            <div>
+              <div class="sheet-title">フロント・総務保護具チェック表</div>
+              <div class="sheet-meta">
+                <span>対象年月: <span id="sheet-month-label">2026年 12月度</span></span>
+              </div>
+            </div>
+
+            <div class="sheet-right-top">
+              <div class="print-date-label" id="sheet-print-date">出力日: 2026年12月10日</div>
+              <!-- 押印欄：部長・グループ長の2枠 -->
+              <table class="stamp-table">
+                <thead>
+                  <tr>
+                    <th>部長</th>
+                    <th>グループ長</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 判定基準バー -->
+          <div class="legend-banner">
+            <div class="legend-items">
+              <strong>【判定基準】</strong>
+              <span><strong style="color:#059669;">〇：良</strong>（異常なし）</span>
+              <span><strong style="color:#d97706;">△：やや不良</strong>（経過観察）</span>
+              <span><strong style="color:#e11d48;">×：不良</strong>（要交換・使用不可）</span>
+            </div>
+            <div class="legend-note">
+              ※安全靴・安全タスキ・作業着(上下)・防寒着(上下)が「不良」の場合は交換希望サイズを記載
+            </div>
+          </div>
+
+          <!-- 左にチェック項目、横に作業者名が並ぶA4マトリクス表 -->
+          <table class="matrix-table">
+            <thead id="matrix-thead"></thead>
+            <tbody id="matrix-tbody"></tbody>
+          </table>
+
+          <!-- 下部集計エリア -->
+          <div class="sheet-bottom-section">
+            <div class="bottom-section-title">不良判定・交換サイズ集計 / 特記事項</div>
+            <div class="exchange-box" id="exchange-summary-text">
+              当月の不良判定および特記事項はありません。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 名簿編集モーダル -->
+  <div id="member-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">作業者名簿の編集</div>
+        <button type="button" class="icon-action-btn" onclick="closeMemberModal()">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="add-member-form">
+          <input type="text" id="new-member-input" class="form-input" placeholder="新しい作業者名を入力" onkeydown="if(event.key==='Enter') addMember()">
+          <button type="button" class="btn btn-primary" style="white-space:nowrap;" onclick="addMember()">追加</button>
+        </div>
+        <div id="member-list-container" class="member-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-dark" onclick="closeMemberModal()">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ローカルサーバー接続設定モーダル -->
+  <div id="server-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">ローカルサーバー保存設定</div>
+        <button type="button" class="icon-action-btn" onclick="closeServerModal()">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label for="server-url-input" class="form-label">GAS ウェブアプリ URL（スプレッドシート保存用）</label>
+        <input type="text" id="server-url-input" class="form-input" placeholder="https://script.google.com/macros/s/xxxxx/exec">
+        <div style="font-size:0.78rem; color:#64748b; margin-top:10px; line-height:1.6;">
+          <div><strong>【Googleスプレッドシート（GAS）の場合】</strong></div>
+          <div>・<code>Code.gs</code> をデプロイしたウェブアプリURL（末尾が <code>/exec</code>）を入力してください</div>
+          <div style="margin-top:4px; color:#059669;">※ 未設定・オフライン時はブラウザ内にも自動バックアップされます。</div>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-secondary" onclick="closeServerModal()">キャンセル</button>
+        <button type="button" class="btn btn-primary" onclick="saveServerConfig()">保存して再読込</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast">
+    <svg class="icon icon-sm" style="color:#34d399;" viewBox="0 0 24 24">
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+    </svg>
+    <span id="toast-message">保存しました</span>
+  </div>
+
+  <!-- ==========================================================================
+       アプリケーションロジック＆ローカルサーバー（REST API）自動同期
+       ========================================================================== -->
+  <script>
+    // チェック項目定義（指定の順番・仕様）
+    const CHECK_ITEMS = [
+      {
+        id: 'shoes',
+        name: '安全靴',
+        sub: '靴底の摩耗・先芯の変形・破れ確認',
+        sizeType: 'shoes',
+        sizes: ['23.5cm', '24.0cm', '24.5cm', '25.0cm', '25.5cm', '26.0cm', '26.5cm', '27.0cm', '27.5cm', '28.0cm', '29.0cm']
+      },
+      {
+        id: 'helmet',
+        name: 'ヘルメット',
+        sub: '帽体のひび割れ・あご紐・内装の緩み確認',
+        sizeType: 'none'
+      },
+      {
+        id: 'sash',
+        name: '安全タスキ',
+        sub: '反射材の剥がれ・バックル破損・汚れ確認',
+        sizeType: 'single',
+        sizes: ['M', 'L']
+      },
+      {
+        id: 'workwear',
+        name: '作業着',
+        sub: '破れ・ほつれ・ファスナー・ボタン不良確認（上のみ／下のみ／上下対応）',
+        sizeType: 'top_bottom',
+        sizes: ['S', 'M', 'L', 'LL', '3L']
+      },
+      {
+        id: 'winterwear',
+        name: '防寒着',
+        sub: '破れ・中綿の偏り・防寒機能・ファスナー確認（上のみ／下のみ／上下対応）',
+        sizeType: 'top_bottom',
+        sizes: ['S', 'M', 'L', 'LL', '3L']
+      }
+    ];
+
+    // ローカル保存用キー＆デフォルトAPIパス
+    const DEFAULT_MEMBERS = ['山田 太郎', '佐藤 健太', '鈴木 一郎', '高橋 誠', '田中 直樹'];
+    const STORAGE_KEY_SERVER_URL = 'ppe_local_server_api_url';
+    const STORAGE_KEY_MEMBERS = 'ppe_local_backup_members';
+    const STORAGE_KEY_RECORDS_PREFIX = 'ppe_local_backup_records_';
+
+    // 同一オリジン配信時は '/api'、file:// 直開き時は 'http://localhost:3000/api' を初期値に設定
+    function getInitialServerUrl() {
+      const saved = localStorage.getItem(STORAGE_KEY_SERVER_URL);
+      if (saved) return saved;
+      return '';
+    }
+
+    function getCurrentMonthStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    const state = {
+      currentMonth: getCurrentMonthStr(),
+      members: [...DEFAULT_MEMBERS],
+      currentWorker: DEFAULT_MEMBERS[0],
+      records: {},
+      serverUrl: getInitialServerUrl()
+    };
+
+    let saveTimer = null;
+    let toastTimer = null;
+
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-text');
+      if (dot) {
+        dot.className = 'status-dot' + (mode === 'syncing' ? ' syncing' : mode === 'error' ? ' error' : '');
+      }
+      if (label) {
+        label.textContent = text;
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2400);
+    }
+
+    function switchTab(tab) {
+      document.getElementById('nav-check').classList.toggle('active', tab === 'check');
+      document.getElementById('nav-print').classList.toggle('active', tab === 'print');
+      document.getElementById('panel-check').classList.toggle('active', tab === 'check');
+      document.getElementById('panel-print').classList.toggle('active', tab === 'print');
+      if (tab === 'print') {
+        renderPrintSheet();
+      }
+    }
+
+    async function onMonthChanged(monthStr) {
+      if (!monthStr) return;
+      state.currentMonth = monthStr;
+      document.getElementById('check-month').value = monthStr;
+      document.getElementById('print-month').value = monthStr;
+      await loadMonthRecordsFromServer(monthStr);
+    }
+
+    function onWorkerChanged() {
+      const select = document.getElementById('worker-select');
+      state.currentWorker = select.value;
+      renderAll();
+    }
+
+    function selectWorkerByName(name) {
+      state.currentWorker = name;
+      renderAll();
+    }
+
+    function moveWorker(dir) {
+      const idx = state.members.indexOf(state.currentWorker);
+      const next = idx + dir;
+      if (next >= 0 && next < state.members.length) {
+        state.currentWorker = state.members[next];
+        renderAll();
+      }
+    }
+
+    function ensureWorkerRecord(worker) {
+      if (!state.records[worker]) {
+        state.records[worker] = {};
+      }
+      return state.records[worker];
+    }
+
+    function setTodayCheckedDate(worker) {
+      const rec = ensureWorkerRecord(worker);
+      const now = new Date();
+      rec._checkedDate = `${now.getMonth() + 1}/${now.getDate()}`;
+    }
+
+    function setItemStatus(itemId, status) {
+      const workerRec = ensureWorkerRecord(state.currentWorker);
+      const prev = workerRec[itemId] || {};
+      const itemDef = CHECK_ITEMS.find(i => i.id === itemId);
+
+      const next = { ...prev, status };
+      if (status !== 'bad') {
+        delete next.size;
+        delete next.partMode;
+        delete next.topSize;
+        delete next.bottomSize;
+      } else if (itemDef) {
+        if (itemDef.sizeType === 'top_bottom' && !next.partMode) {
+          next.partMode = 'both';
+        }
+      }
+
+      workerRec[itemId] = next;
+      setTodayCheckedDate(state.currentWorker);
+      renderAll();
+      saveMonthRecordsToServer(false);
+    }
+
+    function setItemSingleSize(itemId, size) {
+      const workerRec = ensureWorkerRecord(state.currentWorker);
+      if (!workerRec[itemId]) workerRec[itemId] = { status: 'bad' };
+      workerRec[itemId].size = size;
+      setTodayCheckedDate(state.currentWorker);
+      renderAll();
+      saveMonthRecordsToServer(false);
+    }
+
+    function setItemPartMode(itemId, mode) {
+      const workerRec = ensureWorkerRecord(state.currentWorker);
+      if (!workerRec[itemId]) workerRec[itemId] = { status: 'bad' };
+      workerRec[itemId].partMode = mode;
+      if (mode === 'top') {
+        delete workerRec[itemId].bottomSize;
+      } else if (mode === 'bottom') {
+        delete workerRec[itemId].topSize;
+      }
+      setTodayCheckedDate(state.currentWorker);
+      renderAll();
+      saveMonthRecordsToServer(false);
+    }
+
+    function setItemTopBottomSize(itemId, part, size) {
+      const workerRec = ensureWorkerRecord(state.currentWorker);
+      if (!workerRec[itemId]) workerRec[itemId] = { status: 'bad', partMode: 'both' };
+      if (part === 'top') workerRec[itemId].topSize = size;
+      if (part === 'bottom') workerRec[itemId].bottomSize = size;
+      setTodayCheckedDate(state.currentWorker);
+      renderAll();
+      saveMonthRecordsToServer(false);
+    }
+
+    function clearCurrentWorkerData() {
+      if (state.records[state.currentWorker]) {
+        delete state.records[state.currentWorker];
+        renderAll();
+        saveMonthRecordsToServer(true);
+        showToast(`${state.currentWorker} さんの入力をリセットしました`);
+      }
+    }
+
+    async function saveCurrentAndNotify() {
+      await saveMonthRecordsToServer(true);
+      showToast('スプレッドシートへ保存しました');
+    }
+
+    function formatBadSizeLabel(item, rec) {
+      if (!rec || rec.status !== 'bad') return '';
+      if (item.sizeType === 'shoes' || item.sizeType === 'single') {
+        return rec.size || '';
+      }
+      if (item.sizeType === 'top_bottom') {
+        const mode = rec.partMode || 'both';
+        const parts = [];
+        if (mode === 'top' || mode === 'both') {
+          if (rec.topSize) parts.push(`上:${rec.topSize}`);
+        }
+        if (mode === 'bottom' || mode === 'both') {
+          if (rec.bottomSize) parts.push(`下:${rec.bottomSize}`);
+        }
+        return parts.join(' / ');
+      }
+      return '';
+    }
+
+    function getItemIconSvg(id) {
+      const icons = {
+        shoes: '<svg class="icon" viewBox="0 0 24 24"><path d="M4 17h16v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2Z"/><path d="M4 17l2-7 4 2 3-3 5 3 2 5"/></svg>',
+        helmet: '<svg class="icon" viewBox="0 0 24 24"><path d="M4 14a8 8 0 0 1 16 0v2H4v-2Z"/><path d="M2 16h20v2H2z"/><path d="M12 6v4"/></svg>',
+        sash: '<svg class="icon" viewBox="0 0 24 24"><path d="M6 3l12 18"/><path d="M9 3l12 18"/><path d="M3 7h4"/><path d="M17 17h4"/></svg>',
+        workwear: '<svg class="icon" viewBox="0 0 24 24"><path d="M16 4l4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3 2 2h4l2-2Z"/></svg>',
+        winterwear: '<svg class="icon" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5l-5 5-5-5"/><path d="M17 19l-5-5-5 5"/><path d="M2 12h20"/></svg>'
+      };
+      return icons[id] || '';
+    }
+
+    function renderAll() {
+      renderWorkerControls();
+      renderChecklist();
+      renderPrintSheet();
+    }
+
+    function renderWorkerControls() {
+      const select = document.getElementById('worker-select');
+      if (!select) return;
+      select.innerHTML = state.members.map(m =>
+        `<option value="${escapeHtml(m)}" ${m === state.currentWorker ? 'selected' : ''}>${escapeHtml(m)}</option>`
+      ).join('');
+
+      const idx = state.members.indexOf(state.currentWorker);
+      document.getElementById('btn-prev-worker').disabled = idx <= 0;
+      document.getElementById('btn-next-worker').disabled = idx < 0 || idx >= state.members.length - 1;
+
+      let completedCount = 0;
+      const pillsHtml = state.members.map(m => {
+        const wRec = state.records[m] || {};
+        const checkedItems = CHECK_ITEMS.filter(item => wRec[item.id] && wRec[item.id].status);
+        const isComplete = checkedItems.length === CHECK_ITEMS.length;
+        const hasBad = CHECK_ITEMS.some(item => wRec[item.id] && wRec[item.id].status === 'bad');
+        if (isComplete) completedCount++;
+
+        const classes = ['worker-pill'];
+        if (m === state.currentWorker) classes.push('current');
+        else if (hasBad) classes.push('has-bad');
+        else if (isComplete) classes.push('checked');
+
+        return `<button type="button" class="${classes.join(' ')}" onclick="selectWorkerByName('${escapeJs(m)}')">${escapeHtml(m)}</button>`;
+      }).join('');
+
+      document.getElementById('worker-pills').innerHTML = pillsHtml;
+      document.getElementById('progress-text').textContent = `${completedCount} / ${state.members.length} 名完了`;
+      const pct = state.members.length > 0 ? Math.round((completedCount / state.members.length) * 100) : 0;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      if (!container) return;
+      const workerRec = state.records[state.currentWorker] || {};
+
+      container.innerHTML = CHECK_ITEMS.map((item, idx) => {
+        const rec = workerRec[item.id] || {};
+        const status = rec.status || '';
+        const cardClass = status ? `check-card status-${status}` : 'check-card';
+
+        let sizePanelHtml = '';
+        if (status === 'bad' && item.sizeType !== 'none') {
+          if (item.sizeType === 'shoes' || item.sizeType === 'single') {
+            sizePanelHtml = `
+              <div class="size-panel">
+                <div class="size-panel-header">交換サイズを選択してください</div>
+                <div class="size-chip-group">
+                  ${item.sizes.map(sz => `
+                    <button type="button" class="size-chip ${rec.size === sz ? 'selected' : ''}"
+                      onclick="setItemSingleSize('${item.id}', '${sz}')">${sz}</button>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          } else if (item.sizeType === 'top_bottom') {
+            const mode = rec.partMode || 'both';
+            sizePanelHtml = `
+              <div class="size-panel">
+                <div class="size-panel-header">交換する部位・サイズを選択してください</div>
+                <div class="part-mode-group">
+                  <button type="button" class="part-mode-btn ${mode === 'both' ? 'selected' : ''}" onclick="setItemPartMode('${item.id}', 'both')">上下とも</button>
+                  <button type="button" class="part-mode-btn ${mode === 'top' ? 'selected' : ''}" onclick="setItemPartMode('${item.id}', 'top')">上のみ</button>
+                  <button type="button" class="part-mode-btn ${mode === 'bottom' ? 'selected' : ''}" onclick="setItemPartMode('${item.id}', 'bottom')">下のみ</button>
+                </div>
+                ${(mode === 'both' || mode === 'top') ? `
+                  <div class="size-row">
+                    <span class="size-row-label">上着サイズ</span>
+                    <div class="size-chip-group">
+                      ${item.sizes.map(sz => `
+                        <button type="button" class="size-chip ${rec.topSize === sz ? 'selected' : ''}"
+                          onclick="setItemTopBottomSize('${item.id}', 'top', '${sz}')">${sz}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+                ${(mode === 'both' || mode === 'bottom') ? `
+                  <div class="size-row">
+                    <span class="size-row-label">ズボンサイズ</span>
+                    <div class="size-chip-group">
+                      ${item.sizes.map(sz => `
+                        <button type="button" class="size-chip ${rec.bottomSize === sz ? 'selected' : ''}"
+                          onclick="setItemTopBottomSize('${item.id}', 'bottom', '${sz}')">${sz}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="${cardClass}">
+            <div class="check-card-top">
+              <div class="item-info">
+                <div class="item-num">${idx + 1}</div>
+                <div class="item-icon-box">${getItemIconSvg(item.id)}</div>
+                <div>
+                  <div class="item-title">${escapeHtml(item.name)}</div>
+                  <div class="item-sub">${escapeHtml(item.sub)}</div>
+                </div>
+              </div>
+
+              <div class="status-btn-group">
+                <button type="button" class="status-btn ${status === 'good' ? 'active-good' : ''}" onclick="setItemStatus('${item.id}', 'good')">
+                  <span>〇</span><span>良</span>
+                </button>
+                <button type="button" class="status-btn ${status === 'warn' ? 'active-warn' : ''}" onclick="setItemStatus('${item.id}', 'warn')">
+                  <span>△</span><span>やや不良</span>
+                </button>
+                <button type="button" class="status-btn ${status === 'bad' ? 'active-bad' : ''}" onclick="setItemStatus('${item.id}', 'bad')">
+                  <span>×</span><span>不良</span>
+                </button>
+              </div>
+            </div>
+            ${sizePanelHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPrintSheet() {
+      const [y, m] = state.currentMonth.split('-');
+      const monthLabel = document.getElementById('sheet-month-label');
+      if (monthLabel) monthLabel.textContent = `${y}年 ${parseInt(m, 10)}月度`;
+
+      const now = new Date();
+      const printDate = document.getElementById('sheet-print-date');
+      if (printDate) printDate.textContent = `出力日: ${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
+
+      const thead = document.getElementById('matrix-thead');
+      const tbody = document.getElementById('matrix-tbody');
+      if (!thead || !tbody) return;
+
+      thead.innerHTML = `
+        <tr>
+          <th class="matrix-col-item">チェック項目</th>
+          ${state.members.map(member => `<th>${escapeHtml(member)}</th>`).join('')}
+        </tr>
+      `;
+
+      const exchangeSummary = [];
+
+      const rowsHtml = CHECK_ITEMS.map(item => {
+        const note = item.sizeType !== 'none' ? '<span class="item-cell-note">※不良時サイズ記載</span>' : '';
+        const cells = state.members.map(member => {
+          const rec = (state.records[member] && state.records[member][item.id]) || {};
+          if (rec.status === 'good') {
+            return `<td class="cell-good">〇</td>`;
+          }
+          if (rec.status === 'warn') {
+            return `<td class="cell-warn">△</td>`;
+          }
+          if (rec.status === 'bad') {
+            const sz = formatBadSizeLabel(item, rec);
+            exchangeSummary.push(`${member}【${item.name}${sz ? ` (${sz})` : ''}】`);
+            return `<td class="cell-bad"><div class="cell-bad-mark">×</div>${sz ? `<span class="cell-size-tag">${escapeHtml(sz)}</span>` : ''}</td>`;
+          }
+          return `<td class="cell-empty">未</td>`;
+        }).join('');
+
+        return `
+          <tr>
+            <td class="matrix-col-item"><div class="item-cell-title">${escapeHtml(item.name)}</div>${note}</td>
+            ${cells}
+          </tr>
+        `;
+      }).join('');
+
+      const dateCells = state.members.map(member => {
+        const d = (state.records[member] && state.records[member]._checkedDate) || '-';
+        return `<td>${escapeHtml(d)}</td>`;
+      }).join('');
+
+      tbody.innerHTML = rowsHtml + `
+        <tr class="row-meta">
+          <td class="matrix-col-item">点検日 / 備考</td>
+          ${dateCells}
+        </tr>
+      `;
+
+      const summaryEl = document.getElementById('exchange-summary-text');
+      if (summaryEl) {
+        summaryEl.textContent = exchangeSummary.length > 0
+          ? exchangeSummary.join('、 ')
+          : '当月の不良判定および特記事項はありません。';
+      }
+    }
+
+    function openServerModal() {
+      const input = document.getElementById('server-url-input');
+      if (input) input.value = state.serverUrl;
+      document.getElementById('server-modal').classList.add('open');
+    }
+
+    function closeServerModal() {
+      document.getElementById('server-modal').classList.remove('open');
+    }
+
+    async function saveServerConfig() {
+      const input = document.getElementById('server-url-input');
+      const val = (input ? input.value : '').trim();
+      state.serverUrl = val;
+      localStorage.setItem(STORAGE_KEY_SERVER_URL, val);
+      closeServerModal();
+      await initLocalServerSync();
+      showToast('サーバー設定を更新しました');
+    }
+
+    function buildEndpointUrl(endpoint, params = {}) {
+      const base = state.serverUrl.trim().replace(/\/+$/, '');
+      if (!base) return '';
+      const query = new URLSearchParams(params).toString();
+      // GAS (script.google.com) または .php 指定の場合は ?action=members / ?action=records&month=... 形式
+      if (/\.php$/i.test(base) || base.includes('script.google.com')) {
+        const sep = base.includes('?') ? '&' : '?';
+        return `${base}${sep}action=${encodeURIComponent(endpoint)}${query ? '&' + query : ''}`;
+      }
+      return `${base}/${endpoint}${query ? '?' + query : ''}`;
+    }
+
+    async function initLocalServerSync() {
+      // まずローカルキャッシュがあれば即座に初期表示（画面のチラつき防止）
+      try {
+        const cachedMembers = localStorage.getItem(STORAGE_KEY_MEMBERS);
+        if (cachedMembers) {
+          const parsed = JSON.parse(cachedMembers);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.members = parsed;
+            if (!state.members.includes(state.currentWorker)) {
+              state.currentWorker = state.members[0];
+            }
+          }
+        }
+      } catch (e) {}
+
+      if (!state.serverUrl.trim()) {
+        setSyncStatus('error', 'GAS URL未設定（右のサーバー設定から入力）');
+        await loadMonthRecordsFromServer(state.currentMonth);
+        return;
+      }
+
+      // ローカルサーバーから最新名簿を取得
+      try {
+        setSyncStatus('syncing', 'スプレッドシートから名簿読込中...');
+        const res = await fetch(buildEndpointUrl('members'), {
+          method: 'GET'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const serverMembers = Array.isArray(data) ? data : data.members;
+        if (Array.isArray(serverMembers) && serverMembers.length > 0) {
+          state.members = serverMembers;
+          localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(state.members));
+          if (!state.members.includes(state.currentWorker)) {
+            state.currentWorker = state.members[0];
+          }
+        }
+      } catch (err) {
+        console.warn('Server members fetch fallback:', err);
+      }
+
+      // 対象年月のデータをローカルサーバーから読み込み
+      await loadMonthRecordsFromServer(state.currentMonth);
+    }
+
+    async function loadMonthRecordsFromServer(monthStr) {
+      if (!state.serverUrl.trim()) {
+        try {
+          const cached = localStorage.getItem(STORAGE_KEY_RECORDS_PREFIX + monthStr);
+          state.records = cached ? JSON.parse(cached) : {};
+        } catch (e) {
+          state.records = {};
+        }
+        setSyncStatus('error', 'GAS URL未設定（端末内キャッシュ表示中）');
+        renderAll();
+        return;
+      }
+
+      setSyncStatus('syncing', `${monthStr} のデータをスプレッドシートから読込中...`);
+
+      // バックアップ用キャッシュを先に読み込み
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY_RECORDS_PREFIX + monthStr);
+        state.records = cached ? JSON.parse(cached) : {};
+      } catch (e) {
+        state.records = {};
+      }
+      renderAll();
+
+      // スプレッドシートから対象月のデータを取得
+      try {
+        const res = await fetch(buildEndpointUrl('records', { month: monthStr }), {
+          method: 'GET'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        state.records = (data && typeof data === 'object' && data.records) ? data.records : (data || {});
+        localStorage.setItem(STORAGE_KEY_RECORDS_PREFIX + monthStr, JSON.stringify(state.records));
+        setSyncStatus('ok', `スプレッドシート読込完了（${monthStr}）`);
+        renderAll();
+      } catch (err) {
+        console.warn('Server month load fallback:', err);
+        setSyncStatus('error', `GAS未接続（端末内キャッシュ表示中）`);
+        renderAll();
+      }
+    }
+
+    async function saveMonthRecordsToServer(immediate = false) {
+      // 端末内にも即時バックアップ保存
+      try {
+        localStorage.setItem(STORAGE_KEY_RECORDS_PREFIX + state.currentMonth, JSON.stringify(state.records));
+      } catch (e) {}
+
+      if (!state.serverUrl.trim()) return;
+
+      const executeSave = async () => {
+        try {
+          setSyncStatus('syncing', 'スプレッドシートへ保存中...');
+          const res = await fetch(buildEndpointUrl('records', { month: state.currentMonth }), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              month: state.currentMonth,
+              records: state.records,
+              updatedAt: new Date().toISOString()
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          setSyncStatus('ok', `スプレッドシート保存完了（${state.currentMonth}）`);
+        } catch (err) {
+          console.warn('Server save error:', err);
+          setSyncStatus('error', 'GAS未接続（端末内に一時保存済）');
+        }
+      };
+
+      clearTimeout(saveTimer);
+      if (immediate) {
+        await executeSave();
+      } else {
+        saveTimer = setTimeout(executeSave, 350);
+      }
+    }
+
+    async function saveMembersToServer() {
+      try {
+        localStorage.setItem(STORAGE_KEY_MEMBERS, JSON.stringify(state.members));
+      } catch (e) {}
+
+      if (!state.serverUrl.trim()) return;
+
+      try {
+        setSyncStatus('syncing', '名簿をスプレッドシートへ保存中...');
+        const res = await fetch(buildEndpointUrl('members'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            members: state.members,
+            updatedAt: new Date().toISOString()
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setSyncStatus('ok', '名簿をスプレッドシートへ保存しました');
+      } catch (err) {
+        console.warn('Server save members error:', err);
+        setSyncStatus('error', 'GAS未接続（端末内に一時保存済）');
+      }
+    }
+
+    // ==========================================================================
+    // 名簿編集モーダル操作
+    // ==========================================================================
+    function openMemberModal() {
+      renderMemberModalList();
+      document.getElementById('member-modal').classList.add('open');
+    }
+
+    function closeMemberModal() {
+      document.getElementById('member-modal').classList.remove('open');
+    }
+
+    function renderMemberModalList() {
+      const list = document.getElementById('member-list-container');
+      list.innerHTML = state.members.map((m, idx) => `
+        <div class="member-item">
+          <span style="font-weight:700;">${idx + 1}. ${escapeHtml(m)}</span>
+          <div class="member-actions">
+            <button type="button" class="icon-action-btn" title="上へ" ${idx === 0 ? 'disabled' : ''} onclick="moveMemberOrder(${idx}, -1)">▲</button>
+            <button type="button" class="icon-action-btn" title="下へ" ${idx === state.members.length - 1 ? 'disabled' : ''} onclick="moveMemberOrder(${idx}, 1)">▼</button>
+            <button type="button" class="icon-action-btn danger" title="削除" onclick="removeMember(${idx})">削除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addMember() {
+      const input = document.getElementById('new-member-input');
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.members.includes(name)) {
+        showToast('同じ名前が既に登録されています');
+        return;
+      }
+      state.members.push(name);
+      input.value = '';
+      renderMemberModalList();
+      renderAll();
+      saveMembersToServer();
+    }
+
+    function moveMemberOrder(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.members.length) return;
+      const temp = state.members[idx];
+      state.members[idx] = state.members[target];
+      state.members[target] = temp;
+      renderMemberModalList();
+      renderAll();
+      saveMembersToServer();
+    }
+
+    function removeMember(idx) {
+      if (state.members.length <= 1) {
+        showToast('作業者は最低1名必要です');
+        return;
+      }
+      const removed = state.members.splice(idx, 1)[0];
+      if (state.currentWorker === removed) {
+        state.currentWorker = state.members[0];
+      }
+      renderMemberModalList();
+      renderAll();
+      saveMembersToServer();
+    }
+
+    function exportMonthAsCSV() {
+      const header = ['チェック項目', ...state.members];
+      const rows = [header];
+
+      CHECK_ITEMS.forEach(item => {
+        const row = [item.name];
+        state.members.forEach(member => {
+          const rec = (state.records[member] && state.records[member][item.id]) || {};
+          if (rec.status === 'good') row.push('良');
+          else if (rec.status === 'warn') row.push('やや不良');
+          else if (rec.status === 'bad') {
+            const sz = formatBadSizeLabel(item, rec);
+            row.push(sz ? `不良(${sz})` : '不良');
+          } else {
+            row.push('未入力');
+          }
+        });
+        rows.push(row);
+      });
+
+      const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `保護具チェック記録_${state.currentMonth}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    window.switchTab = switchTab;
+    window.onMonthChanged = onMonthChanged;
+    window.onWorkerChanged = onWorkerChanged;
+    window.moveWorker = moveWorker;
+    window.selectWorkerByName = selectWorkerByName;
+    window.setItemStatus = setItemStatus;
+    window.setItemSingleSize = setItemSingleSize;
+    window.setItemPartMode = setItemPartMode;
+    window.setItemTopBottomSize = setItemTopBottomSize;
+    window.clearCurrentWorkerData = clearCurrentWorkerData;
+    window.saveCurrentAndNotify = saveCurrentAndNotify;
+    window.renderPrintSheet = renderPrintSheet;
+    window.openMemberModal = openMemberModal;
+    window.closeMemberModal = closeMemberModal;
+    window.addMember = addMember;
+    window.moveMemberOrder = moveMemberOrder;
+    window.removeMember = removeMember;
+    window.exportMonthAsCSV = exportMonthAsCSV;
+    window.openServerModal = openServerModal;
+    window.closeServerModal = closeServerModal;
+    window.saveServerConfig = saveServerConfig;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('check-month').value = state.currentMonth;
+      document.getElementById('print-month').value = state.currentMonth;
+      renderAll();
+      initLocalServerSync();
+    });
+  </script>
+</body>
+</html>
