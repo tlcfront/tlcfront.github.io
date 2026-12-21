@@ -1029,7 +1029,6 @@
           <div class="sync-status">
             <span id="sync-dot" class="status-dot syncing"></span>
             <span id="sync-text">ローカルサーバー接続中...</span>
-            <button type="button" class="server-config-btn" onclick="openServerModal()">サーバー設定</button>
           </div>
         </div>
       </div>
@@ -1312,16 +1311,11 @@
 
     // ローカル保存用キー＆デフォルトAPIパス
     const DEFAULT_MEMBERS = ['山田 太郎', '佐藤 健太', '鈴木 一郎', '高橋 誠', '田中 直樹'];
-    const STORAGE_KEY_SERVER_URL = 'ppe_local_server_api_url';
     const STORAGE_KEY_MEMBERS = 'ppe_local_backup_members';
     const STORAGE_KEY_RECORDS_PREFIX = 'ppe_local_backup_records_';
 
-    // 同一オリジン配信時は '/api'、file:// 直開き時は 'http://localhost:3000/api' を初期値に設定
-    function getInitialServerUrl() {
-      const saved = localStorage.getItem(STORAGE_KEY_SERVER_URL);
-      if (saved) return saved;
-      return '';
-    }
+    // ★ここにGAS（Code.gs）をデプロイしたウェブアプリのURLを直接埋め込んでください
+    const FIXED_GAS_URL = 'https://script.google.com/macros/s/AKfycbyT3c4a6zijYz0IeF56Gt50L4ggHDEC_X7EYNnzyj7MRG4WC8KzEenpN2-1znoSCQAJ/exec';
 
     function getCurrentMonthStr() {
       const now = new Date();
@@ -1333,7 +1327,7 @@
       members: [...DEFAULT_MEMBERS],
       currentWorker: DEFAULT_MEMBERS[0],
       records: {},
-      serverUrl: getInitialServerUrl()
+      serverUrl: FIXED_GAS_URL
     };
 
     let saveTimer = null;
@@ -1711,26 +1705,6 @@
       }
     }
 
-    function openServerModal() {
-      const input = document.getElementById('server-url-input');
-      if (input) input.value = state.serverUrl;
-      document.getElementById('server-modal').classList.add('open');
-    }
-
-    function closeServerModal() {
-      document.getElementById('server-modal').classList.remove('open');
-    }
-
-    async function saveServerConfig() {
-      const input = document.getElementById('server-url-input');
-      const val = (input ? input.value : '').trim();
-      state.serverUrl = val;
-      localStorage.setItem(STORAGE_KEY_SERVER_URL, val);
-      closeServerModal();
-      await initLocalServerSync();
-      showToast('サーバー設定を更新しました');
-    }
-
     function buildEndpointUrl(endpoint, params = {}) {
       const base = state.serverUrl.trim().replace(/\/+$/, '');
       if (!base) return '';
@@ -2017,9 +1991,6 @@
     window.moveMemberOrder = moveMemberOrder;
     window.removeMember = removeMember;
     window.exportMonthAsCSV = exportMonthAsCSV;
-    window.openServerModal = openServerModal;
-    window.closeServerModal = closeServerModal;
-    window.saveServerConfig = saveServerConfig;
 
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('check-month').value = state.currentMonth;
