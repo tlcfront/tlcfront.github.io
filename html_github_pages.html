@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>自己上書き保存アプリ (GitHub Pages版)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    textarea::-webkit-scrollbar { width: 8px; }
+    textarea::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    @media (prefers-color-scheme: dark) {
+      textarea::-webkit-scrollbar-thumb { background: #475569; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex items-center justify-center p-4 transition-colors">
+
+  <div class="w-full max-w-2xl bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <!-- ヘッダー -->
+    <div class="p-6 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">自己上書き保存 HTMLアプリ</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          GitHub REST API によるリポジトリ直接コミット（自己更新）
+        </p>
+      </div>
+      <span id="statusBadge" class="px-3 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+        未設定
+      </span>
+    </div>
+
+    <!-- メインコンテンツ -->
+    <div class="p-6 space-y-5">
+      <!-- 通知エリア -->
+      <div id="notification" class="hidden p-3 rounded-xl text-sm font-medium transition-all"></div>
+
+      <!-- GitHub設定パネル（localStorageに保存され、HTMLには埋め込まれません） -->
+      <details id="settingsPanel" class="bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden" open>
+        <summary class="px-4 py-3 text-sm font-semibold cursor-pointer flex justify-between items-center select-none hover:bg-slate-100 dark:hover:bg-slate-800/50 transition-colors">
+          <span>⚙️ GitHub 連携設定（このブラウザのみに保存）</span>
+          <span class="text-xs font-normal text-slate-500">クリックで開閉</span>
+        </summary>
+        <div class="p-4 pt-2 space-y-3 border-t border-slate-200 dark:border-slate-700/60 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">オーナー名 (ユーザー名)</label>
+              <input id="ghOwner" type="text" placeholder="例: octocat" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">リポジトリ名</label>
+              <input id="ghRepo" type="text" placeholder="例: my-app" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">ファイルパス</label>
+              <input id="ghPath" type="text" placeholder="例: index.html" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">ブランチ名</label>
+              <input id="ghBranch" type="text" value="main" placeholder="main" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 dark:text-slate-400 mb-1">
+              Personal Access Token (Fine-grained / Contents: Read and write)
+            </label>
+            <input id="ghToken" type="password" placeholder="github_pat_..." class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button id="clearConfigBtn" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+              設定を削除
+            </button>
+            <button id="saveConfigBtn" class="px-4 py-1.5 text-xs font-medium rounded-lg bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
+              ブラウザに設定を保存
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <!-- アプリのデータ入力エリア -->
+      <div>
+        <label for="memoInput" class="block text-sm font-medium mb-2">
+          HTMLファイル内に保存されるメモデータ
+        </label>
+        <!-- この中のデータがHTMLの <script id="app-data"> に保存され、GitHubへコミットされます -->
+        <textarea id="memoInput" rows="6" placeholder="ここにテキストを入力して「GitHubへ上書きコミット」を押してください..."
+          class="w-full p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all resize-y"></textarea>
+        <div class="flex justify-between text-xs text-slate-400 mt-1.5">
+          <span>最終保存日時: <span id="lastSaved">未保存</span></span>
+          <span>保存回数: <span id="saveCount">0</span> 回</span>
+        </div>
+      </div>
+
+      <!-- アクションボタン -->
+      <div class="flex flex-wrap gap-3 pt-2">
+        <button id="saveBtn" class="flex-1 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium shadow-sm transition-all flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+          </svg>
+          <span id="saveBtnText">GitHubへ上書きコミット</span>
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center">
+        ※ 保存後、GitHub Pages の公開ページに反映されるまで数十秒〜1分程度かかる場合があります。
+      </p>
+    </div>
+  </div>
+
+  <!-- 
+    ▼ HTMLファイル内部に埋め込まれるデータ領域 ▼
+    自己上書きコミット時、このJSONの中身だけが書き換えられます。
+  -->
+  <script id="app-data" type="application/json">
+  {
+    "memo": "",
+    "lastSaved": "未保存",
+    "saveCount": 0
+  }
+  </script>
+
+  <script>
+    const CONFIG_KEY = 'gh_self_update_config';
+    let appState = { memo: '', lastSaved: '未保存', saveCount: 0 };
+
+    // DOM要素の取得
+    const ghOwnerEl = document.getElementById('ghOwner');
+    const ghRepoEl = document.getElementById('ghRepo');
+    const ghPathEl = document.getElementById('ghPath');
+    const ghBranchEl = document.getElementById('ghBranch');
+    const ghTokenEl = document.getElementById('ghToken');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const statusBadge = document.getElementById('statusBadge');
+    const notificationEl = document.getElementById('notification');
+    const memoInput = document.getElementById('memoInput');
+    const lastSavedEl = document.getElementById('lastSaved');
+    const saveCountEl = document.getElementById('saveCount');
+    const saveBtn = document.getElementById('saveBtn');
+    const saveBtnText = document.getElementById('saveBtnText');
+
+    // 通知表示
+    function showNotification(message, type = 'success') {
+      notificationEl.textContent = message;
+      notificationEl.className = 'p-3 rounded-xl text-sm font-medium transition-all ';
+      if (type === 'success') {
+        notificationEl.className += 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800';
+      } else if (type === 'error') {
+        notificationEl.className += 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800';
+      } else {
+        notificationEl.className += 'bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800';
+      }
+      setTimeout(() => {
+        notificationEl.classList.add('hidden');
+      }, 5000);
+    }
+
+    // UTF-8文字列を安全にBase64エンコードするヘルパー（日本語対応）
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    // URLからowner, repo, pathを自動推測するヘルパー（初回入力の手間を減らす）
+    function guessGitHubInfoFromUrl() {
+      const { hostname, pathname } = window.location;
+      if (hostname.endsWith('.github.io')) {
+        const owner = hostname.replace('.github.io', '');
+        const parts = pathname.split('/').filter(Boolean);
+        const repo = parts.length > 0 ? parts[0] : `${owner}.github.io`;
+        let path = parts.slice(1).join('/');
+        if (!path || path.endsWith('/')) path += 'index.html';
+        return { owner, repo, path };
+      }
+      return { owner: '', repo: '', path: 'index.html' };
+    }
+
+    // localStorageから設定を読み込む
+    function loadConfig() {
+      const raw = localStorage.getItem(CONFIG_KEY);
+      if (raw) {
+        try {
+          const cfg = JSON.parse(raw);
+          ghOwnerEl.value = cfg.owner || '';
+          ghRepoEl.value = cfg.repo || '';
+          ghPathEl.value = cfg.path || '';
+          ghBranchEl.value = cfg.branch || 'main';
+          ghTokenEl.value = cfg.token || '';
+          updateStatusBadge(!!(cfg.owner && cfg.repo && cfg.path && cfg.token));
+          if (cfg.token) settingsPanel.open = false;
+          return cfg;
+        } catch (e) {
+          console.error('設定読み込みエラー:', e);
+        }
+      }
+      // 未保存の場合はURLから推測値をセット
+      const guessed = guessGitHubInfoFromUrl();
+      ghOwnerEl.value = guessed.owner;
+      ghRepoEl.value = guessed.repo;
+      ghPathEl.value = guessed.path;
+      updateStatusBadge(false);
+      return null;
+    }
+
+    // 設定をlocalStorageに保存
+    function saveConfig() {
+      const cfg = {
+        owner: ghOwnerEl.value.trim(),
+        repo: ghRepoEl.value.trim(),
+        path: ghPathEl.value.trim().replace(/^\/+/, ''),
+        branch: ghBranchEl.value.trim() || 'main',
+        token: ghTokenEl.value.trim()
+      };
+      if (!cfg.owner || !cfg.repo || !cfg.path || !cfg.token) {
+        showNotification('すべての項目（特にトークン）を入力してください。', 'error');
+        return;
+      }
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+      updateStatusBadge(true);
+      settingsPanel.open = false;
+      showNotification('GitHub連携設定をこのブラウザに保存しました。', 'info');
+    }
+
+    // 設定を削除
+    function clearConfig() {
+      localStorage.removeItem(CONFIG_KEY);
+      ghTokenEl.value = '';
+      updateStatusBadge(false);
+      showNotification('保存された設定を削除しました。', 'info');
+    }
+
+    // ステータスバッジ更新
+    function updateStatusBadge(isConfigured) {
+      if (isConfigured) {
+        statusBadge.textContent = '連携済み';
+        statusBadge.className = 'px-3 py-1 text-xs font-medium rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300';
+      } else {
+        statusBadge.textContent = '未設定';
+        statusBadge.className = 'px-3 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300';
+      }
+    }
+
+    // 埋め込みJSONデータの読み込み
+    function loadEmbeddedData() {
+      try {
+        const dataScript = document.getElementById('app-data');
+        if (dataScript && dataScript.textContent.trim()) {
+          appState = JSON.parse(dataScript.textContent);
+          memoInput.value = appState.memo || '';
+          lastSavedEl.textContent = appState.lastSaved || '未保存';
+          saveCountEl.textContent = appState.saveCount || 0;
+        }
+      } catch (err) {
+        console.error('データ読み込みエラー:', err);
+      }
+    }
+
+    // GitHub API経由で自己上書きコミットを実行
+    async function saveToGitHub() {
+      const cfg = {
+        owner: ghOwnerEl.value.trim(),
+        repo: ghRepoEl.value.trim(),
+        path: ghPathEl.value.trim().replace(/^\/+/, ''),
+        branch: ghBranchEl.value.trim() || 'main',
+        token: ghTokenEl.value.trim()
+      };
+
+      if (!cfg.owner || !cfg.repo || !cfg.path || !cfg.token) {
+        settingsPanel.open = true;
+        showNotification('先に「GitHub 連携設定」を入力して保存してください。', 'error');
+        return;
+      }
+
+      saveBtn.disabled = true;
+      saveBtnText.textContent = 'コミット中...';
+
+      const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+      const headers = {
+        'Authorization': `Bearer ${cfg.token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+
+      try {
+        // 1. 現在のファイルのSHAを取得（上書き更新に必須）
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, {
+          headers,
+          cache: 'no-store'
+        });
+        if (!getRes.ok) {
+          throw new Error(`ファイル情報取得エラー (${getRes.status}): パスやトークンを確認してください。`);
+        }
+        const fileInfo = await getRes.json();
+        const sha = fileInfo.sha;
+
+        // 2. 現在の状態データを更新
+        const now = new Date();
+        const formattedDate = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+
+        appState = {
+          memo: memoInput.value,
+          lastSaved: formattedDate,
+          saveCount: (appState.saveCount || 0) + 1
+        };
+
+        // 3. HTML全体を生成（トークンなどの入力値はHTMLに含めない）
+        const dataScript = document.getElementById('app-data');
+        dataScript.textContent = '\n  ' + JSON.stringify(appState, null, 2).replace(/\n/g, '\n  ') + '\n  ';
+
+        const docClone = document.documentElement.cloneNode(true);
+        // 通知・設定入力値・開閉状態などをクリーンにリセット
+        const cloneNotification = docClone.querySelector('#notification');
+        if (cloneNotification) cloneNotification.classList.add('hidden');
+        const cloneBadge = docClone.querySelector('#statusBadge');
+        if (cloneBadge) {
+          cloneBadge.textContent = '未設定';
+          cloneBadge.className = 'px-3 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300';
+        }
+        const cloneToken = docClone.querySelector('#ghToken');
+        if (cloneToken) cloneToken.setAttribute('value', '');
+        const cloneSaveBtnText = docClone.querySelector('#saveBtnText');
+        if (cloneSaveBtnText) cloneSaveBtnText.textContent = 'GitHubへ上書きコミット';
+
+        const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+        const encodedContent = utf8ToBase64(htmlContent);
+
+        // 4. GitHub API へ PUT リクエストで上書きコミット
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({
+            message: `Auto-save via web app (${formattedDate})`,
+            content: encodedContent,
+            sha: sha,
+            branch: cfg.branch
+          })
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(`コミット失敗 (${putRes.status}): ${errData.message || ''}`);
+        }
+
+        // 5. 画面表示を更新
+        lastSavedEl.textContent = appState.lastSaved;
+        saveCountEl.textContent = appState.saveCount;
+        showNotification(`GitHubに上書きコミットしました！(${cfg.branch})`);
+      } catch (err) {
+        console.error(err);
+        showNotification(err.message, 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtnText.textContent = 'GitHubへ上書きコミット';
+      }
+    }
+
+    // イベントリスナー登録
+    document.getElementById('saveConfigBtn').addEventListener('click', saveConfig);
+    document.getElementById('clearConfigBtn').addEventListener('click', clearConfig);
+    saveBtn.addEventListener('click', saveToGitHub);
+
+    // 起動
+    window.addEventListener('DOMContentLoaded', () => {
+      loadEmbeddedData();
+      loadConfig();
+    });
+  </script>
+</body>
+</html>
